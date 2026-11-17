@@ -53,7 +53,7 @@ export default function DecouvrirScreen() {
 
   const handleImport = (recipe: Recipe) => {
     saveRecipe({ ...recipe, source: 'decouvrir' });
-    AccessibilityInfo.announceForAccessibility(`${recipe.name} ajouté à tes recettes`);
+    AccessibilityInfo.announceForAccessibility(`${recipe.name} est dans tes recettes`);
   };
 
   return (

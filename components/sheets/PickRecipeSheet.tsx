@@ -51,7 +51,7 @@ export function PickRecipeSheet({ target, onClose, onChosen }: Props) {
     if (!recipe || !shown) return;
     assign(shown.day, shown.slot, recipe.id);
     onChosen?.(shown);
-    show(`${recipe.name} ajouté · ${euro(portionCost(recipe))} la portion`);
+    show(`Repas ajouté : ${recipe.name} · ${euro(portionCost(recipe))} la portion`);
   };
 
   return (

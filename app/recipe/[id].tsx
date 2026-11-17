@@ -57,7 +57,7 @@ export default function RecipeDetailScreen() {
   const handleImport = () => {
     if (!recipe) return;
     saveRecipe({ ...recipe, source: 'decouvrir' });
-    say(`${recipe.name} ajouté à tes recettes`);
+    say(`${recipe.name} est dans tes recettes`);
   };
 
   if (!recipe) {
