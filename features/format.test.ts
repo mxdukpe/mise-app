@@ -13,6 +13,9 @@ describe('formats', () => {
     expect(euroSpoken(12)).toBe('12 euros');
     expect(euroSpoken(27.88)).toBe('27 euros 88');
     expect(euroSpoken(0.29)).toBe('0 euro 29');
+    // Moins de 10 centimes : le zéro se lit, sinon 2,08 € s'entend comme 2,80 €.
+    expect(euroSpoken(2.08)).toBe('2 euros 08');
+    expect(euroSpoken(1.06)).toBe('1 euro 06');
   });
 
   it('lit un nombre saisi avec une virgule, un point ou un « € »', () => {

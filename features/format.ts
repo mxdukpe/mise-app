@@ -5,12 +5,12 @@ import { Ingredient, Unit } from '../data/model';
 // « 12,40 € », avec une espace insécable : le « € » ne passe jamais seul à la ligne.
 export const euro = (n: number) => n.toFixed(2).replace('.', ',') + ' €';
 
-// Version lue par VoiceOver : « 1 euro 35 », « 12 euros ».
+// Version lue par VoiceOver : « 1 euro 35 », « 2 euros 08 » (et non « 2 euros 8 », qu'on entendrait 2,80 €), « 12 euros ».
 export const euroSpoken = (n: number) => {
   const cents = Math.round(n * 100);
   const e = Math.floor(cents / 100);
   const c = cents % 100;
-  return c ? `${e} euro${e > 1 ? 's' : ''} ${c}` : `${e} euro${e > 1 ? 's' : ''}`;
+  return c ? `${e} euro${e > 1 ? 's' : ''} ${String(c).padStart(2, '0')}` : `${e} euro${e > 1 ? 's' : ''}`;
 };
 
 const decimal = (n: number) => String(n).replace('.', ',');
