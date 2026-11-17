@@ -26,11 +26,13 @@ export function overrideScope(overrides: PriceOverrides, id: IngredientId, store
   return undefined;
 }
 
-// Prix saisi pour toute la ligne (ex. 1,30 € pour 2 boîtes) → prix d'un conditionnement, arrondi au centime.
+// Prix saisi pour toute la ligne (ex. 1,30 € pour 2 boîtes) → prix d'un conditionnement.
+// Pas d'arrondi au centime ici, contrairement au prototype : 1,99 € pour 2 pièces donnerait 1,00 € la pièce,
+// et la ligne afficherait 2,00 € au lieu du prix vu en rayon. L'arrondi se fait à l'affichage.
 // Une nouvelle correction remplace l'ancienne, quelle que soit sa portée.
 export function withLinePrice(overrides: PriceOverrides, id: IngredientId, store: StoreId, linePrice: number, packs: number, scope: PriceScope) {
   const next = withoutOverride(overrides, id, store);
-  next[scope] = { ...next[scope], [priceKey(store, id)]: Math.round((linePrice / packs) * 100) / 100 };
+  next[scope] = { ...next[scope], [priceKey(store, id)]: linePrice / packs };
   return next;
 }
 

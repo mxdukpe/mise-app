@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { INGREDIENTS } from '../../data/demo';
+import { euro } from '../format';
 import { NO_OVERRIDES, PriceOverrides, keptPrices, overrideScope, packPrice, withLinePrice, withoutOverride } from './prices';
 
 const prices = (overrides: PriceOverrides = NO_OVERRIDES) => ({ ingredients: INGREDIENTS, overrides });
@@ -17,6 +18,12 @@ describe('prix corrigés en magasin', () => {
     expect(packPrice(prices(o), 'poischiche', 'auchan')).toBe(0.65); // prix de base Auchan, inchangé
     expect(overrideScope(o, 'poischiche', 'aldi')).toBe('kept');
     expect(overrideScope(o, 'poischiche', 'auchan')).toBeUndefined();
+  });
+
+  it('garde le prix de la ligne saisi, même s’il ne se divise pas au centime près', () => {
+    // 1,99 € pour 2 courgettes : la ligne doit afficher 1,99 €, pas 2 × 1,00 €.
+    const o = withLinePrice(NO_OVERRIDES, 'courgette', 'auchan', 1.99, 2, 'kept');
+    expect(euro(2 * packPrice(prices(o), 'courgette', 'auchan'))).toBe(euro(1.99));
   });
 
   it('distingue un prix gardé d’un prix valable pour cette liste seulement', () => {
