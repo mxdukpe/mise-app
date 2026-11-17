@@ -2,6 +2,8 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { usePlanning } from '../../features/planning/planningStore';
 import { NavigationBar, NavigationItem } from '../../components/ui/NavigationBar';
+import { useSnackbarAnchor } from '../../components/ui/Snackbar';
+import { size } from '../../theme';
 
 const TABS: NavigationItem[] = [
   { name: 'semaine', label: 'Semaine', icon: 'calendar-month' },
@@ -15,6 +17,8 @@ export const unstable_settings = { anchor: 'semaine' };
 
 export default function TabsLayout() {
   const { remaining } = usePlanning();
+  // Dans les onglets, la snackbar s'affiche au-dessus de la barre de navigation, comme dans le prototype.
+  useSnackbarAnchor(size.navBar);
   return (
     <Tabs backBehavior="initialRoute" screenOptions={{ headerShown: false }} tabBar={(props) => <NavigationBar {...props} items={TABS} />}>
       {TABS.map((t) => (
