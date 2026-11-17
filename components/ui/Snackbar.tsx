@@ -60,7 +60,10 @@ export function SnackbarProvider({ children }: { children: React.ReactNode }) {
       show,
       hide,
       setAnchor,
+      // Le message d'avant concerne l'action précédente (déjà annoncé à VoiceOver) : il s'efface pour ne pas
+      // couvrir les boutons de la feuille. Les messages émis pendant que la feuille est ouverte s'y affichent.
       openSheet: () => {
+        hide();
         setSheets((n) => n + 1);
         return () => setSheets((n) => n - 1);
       },
