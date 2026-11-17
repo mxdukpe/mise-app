@@ -52,7 +52,7 @@ export default function RecipesScreen() {
         actions={[{ icon: 'travel-explore', label: 'Découvrir des recettes', onPress: () => router.push('/recettes/decouvrir') }]}
       />
 
-      <SearchBar value={query} onChangeText={setQuery} placeholder="Pois chiches, pâtes, 15 min…" label="Rechercher une recette" trailing="tune" />
+      <SearchBar value={query} onChangeText={setQuery} placeholder="Pois chiches, pâtes, 15 min…" label="Rechercher une recette" />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

@@ -2,20 +2,18 @@ import React from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
-import { IconName } from './motion';
 
 type Props = {
   value: string;
   onChangeText: (text: string) => void;
   placeholder: string;
   label: string; // lu par VoiceOver (le placeholder disparaît à la saisie)
-  trailing?: IconName; // icône décorative, comme dans le design system
   onSubmitEditing?: () => void;
   autoFocus?: boolean;
 };
 
 // Recherche en pilule (mi-search), surfaceContainerHigh.
-export function SearchBar({ value, onChangeText, placeholder, label, trailing, onSubmitEditing, autoFocus }: Props) {
+export function SearchBar({ value, onChangeText, placeholder, label, onSubmitEditing, autoFocus }: Props) {
   const { colors, type, shape, spacing, size } = useTheme();
   return (
     <View
@@ -39,9 +37,6 @@ export function SearchBar({ value, onChangeText, placeholder, label, trailing, o
         selectionColor={colors.primary}
         style={[type.bodyLarge, styles.input, { color: colors.onSurface }]}
       />
-      {trailing ? (
-        <MaterialIcons name={trailing} size={24} color={colors.onSurfaceVariant} accessibilityElementsHidden importantForAccessibility="no" />
-      ) : null}
     </View>
   );
 }
