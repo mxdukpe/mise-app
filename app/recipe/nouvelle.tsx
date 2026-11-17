@@ -11,11 +11,15 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
-import { INGREDIENTS, IngredientId, Recipe, RecipeIngredient, recipeQty } from '../../data';
+import { IngredientId, Recipe, RecipeIngredient } from '../../data/model';
+import { recipeQty } from '../../features/format';
 import { useCatalog } from '../../features/catalog/CatalogProvider';
-import { Button, Chip, IconButton, TopAppBar, useReduceMotion } from '../../components/ui';
+import { Button } from '../../components/ui/Button';
+import { Chip } from '../../components/ui/Chip';
+import { IconButton } from '../../components/ui/IconButton';
+import { TopAppBar } from '../../components/ui/TopAppBar';
+import { useReduceMotion } from '../../components/ui/motion';
 
 const TAG_OPTIONS = ['rapide', 'pas cher', 'batch', 'végé'] as const;
 const FIELD_HEIGHT = 52;
@@ -23,14 +27,17 @@ const STEP_FIELD_MIN = 80;
 const PICKER_MAX = 200;
 const STEP_BADGE = 28;
 const HAIRLINE = 2;
-const ALL_INGREDIENTS = Object.keys(INGREDIENTS) as IngredientId[];
 
 export default function NouvelleRecetteScreen() {
   const { colors, type, shape, spacing } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reduced = useReduceMotion();
-  const { addRecipe } = useCatalog();
+  const { saveRecipe, ingredients: INGREDIENTS } = useCatalog();
+  // Ingrédients connus de Mise, par ordre alphabétique du nom affiché en recette.
+  const ALL_INGREDIENTS = Object.keys(INGREDIENTS).sort((a, b) =>
+    (INGREDIENTS[a].recipeName ?? INGREDIENTS[a].name).localeCompare(INGREDIENTS[b].recipeName ?? INGREDIENTS[b].name, 'fr'),
+  );
 
   // Formulaire vide, comme le brouillon du prototype.
   const [name, setName] = useState('');
@@ -93,21 +100,16 @@ export default function NouvelleRecetteScreen() {
       tags: selectedTags,
       ingredients,
       steps,
-      mine: true,
+      source: 'perso',
     };
-    addRecipe(newRecipe);
-    Alert.alert('Recette enregistrée', `${newRecipe.name} est dans tes recettes.`, [{ text: 'OK', onPress: () => router.back() }]);
+    saveRecipe(newRecipe).then(() => router.replace(`/recipe/${newRecipe.id}`));
   };
 
   return (
     <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
       <TopAppBar
         title="Nouvelle recette"
-        navigationIcon={{
-          icon: 'arrow-back',
-          label: 'Retour',
-          onPress: () => router.back(),
-        }}
+        onBack={() => router.back()}
       />
 
       <ScrollView contentContainerStyle={[styles.scroll, { padding: spacing[4], gap: spacing[5] }]}>
@@ -228,7 +230,7 @@ export default function NouvelleRecetteScreen() {
                     {ingName}
                   </Text>
                   <Text style={[type.bodySmall, { color: colors.onSurfaceVariant, marginRight: spacing[2] }]}>
-                    {recipeQty(item)}
+                    {recipeQty(INGREDIENTS[item.id], item.qty)}
                   </Text>
                   <IconButton
                     icon="close"
@@ -243,7 +245,7 @@ export default function NouvelleRecetteScreen() {
           <Button
             label="Ajouter un ingrédient"
             variant="outlined"
-            icon={<MaterialIcons name="add" size={20} color={colors.primary} />}
+            icon="add"
             onPress={() => setShowIngModal(true)}
           />
         </View>
@@ -289,7 +291,7 @@ export default function NouvelleRecetteScreen() {
           <Button
             label="Ajouter une étape"
             variant="outlined"
-            icon={<MaterialIcons name="add" size={20} color={colors.primary} />}
+            icon="add"
             onPress={() => setShowStepModal(true)}
           />
         </View>
@@ -299,8 +301,8 @@ export default function NouvelleRecetteScreen() {
           <Button
             label="Enregistrer la recette"
             variant="filled"
-            size="l"
-            icon={<MaterialIcons name="check" size={22} color={colors.onPrimary} />}
+            size="m"
+            icon="check"
             onPress={handleSave}
           />
         </View>

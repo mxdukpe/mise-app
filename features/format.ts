@@ -1,0 +1,63 @@
+// Formats d'affichage, identiques au prototype : prix, quantités, distances.
+
+import { Ingredient, Unit } from '../data/model';
+
+// « 12,40 € », avec une espace insécable : le « € » ne passe jamais seul à la ligne.
+export const euro = (n: number) => n.toFixed(2).replace('.', ',') + ' €';
+
+// Version lue par VoiceOver : « 1 euro 35 », « 12 euros ».
+export const euroSpoken = (n: number) => {
+  const cents = Math.round(n * 100);
+  const e = Math.floor(cents / 100);
+  const c = cents % 100;
+  return c ? `${e} euro${e > 1 ? 's' : ''} ${c}` : `${e} euro${e > 1 ? 's' : ''}`;
+};
+
+const decimal = (n: number) => String(n).replace('.', ',');
+
+// Lit un nombre saisi (« 1,89 », « 1.89 € », « 200 ») ; null si ce n'est pas un nombre.
+export function parseNumber(text: string): number | null {
+  const n = parseFloat(text.replace(/\s|€/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+}
+
+export function unitText(q: number, unit: Unit) {
+  if (unit === 'g') return q >= 1000 ? `${decimal(+(q / 1000).toFixed(2))} kg` : `${q} g`;
+  if (unit === 'ml') return q >= 1000 ? `${decimal(+(q / 1000).toFixed(2))} L` : `${q} ml`;
+  return `${q} ${q > 1 ? 'pièces' : 'pièce'}`;
+}
+
+// Quantité dans la liste de courses : « 2 × 400 g », « 6 », « 3 pièces ».
+export function listQty(i: Ingredient, packs: number) {
+  const times = packs > 1 ? `${packs} × ` : '';
+  if (i.unit === 'pc') return i.pack > 1 ? `${times}${i.pack}` : unitText(packs, 'pc');
+  return `${times}${unitText(i.pack, i.unit)}`;
+}
+
+// Quantité dans une recette : « 2 boîtes », « 40 cl », « 2 c. à s. », « 1 pièce ».
+export function recipeQty(i: Ingredient, q: number) {
+  if (i.show === 'boite') {
+    const b = Math.round((q / i.pack) * 2) / 2;
+    return `${decimal(b)} ${b > 1 ? 'boîtes' : 'boîte'}`;
+  }
+  if (i.show === 'cas') return `${Math.max(1, Math.round(q / 15))} c. à s.`;
+  if (i.unit === 'pc') {
+    const p = Math.round(q * 2) / 2;
+    return `${decimal(p)} ${p > 1 ? 'pièces' : 'pièce'}`;
+  }
+  if (i.unit === 'ml') return q >= 100 ? `${decimal(+(q / 10).toFixed(1))} cl` : `${q} ml`;
+  return unitText(Math.round(q), 'g');
+}
+
+// Quantité d'un ingrédient dans le brouillon d'une recette : « 2 × 400 g » si c'est un nombre entier de conditionnements.
+export function draftQty(i: Ingredient, q: number) {
+  if (i.unit === 'pc' || i.show) return recipeQty(i, q);
+  const n = q / i.pack;
+  return n > 1 && n === Math.round(n) ? `${n} × ${unitText(i.pack, i.unit)}` : unitText(q, i.unit);
+}
+
+// « 650 m », « 1,2 km »
+export const distance = (m: number) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
+
+// Minutes à pied, à 80 m par minute comme dans le prototype.
+export const walkMinutes = (m: number) => Math.max(1, Math.round(m / 80));

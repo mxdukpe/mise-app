@@ -1,0 +1,164 @@
+import React, { useMemo, useState } from 'react';
+import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { useTheme } from '../../../ThemeProvider';
+import { Recipe } from '../../../data/model';
+import { useCatalog } from '../../../features/catalog/CatalogProvider';
+import { RecipeCard } from '../../../components/ui/RecipeCard';
+import { Chip } from '../../../components/ui/Chip';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { Fab } from '../../../components/ui/Fab';
+import { LoadingIndicator } from '../../../components/ui/LoadingIndicator';
+import { SearchBar } from '../../../components/ui/SearchBar';
+import { TopAppBar } from '../../../components/ui/TopAppBar';
+
+const FILTERS: { id: string; label: string }[] = [
+  { id: 'toutes', label: 'Toutes' },
+  { id: 'rapide', label: 'Rapide' },
+  { id: 'pas cher', label: 'Pas cher' },
+  { id: 'batch', label: 'Batch' },
+  { id: 'mine', label: 'Mes recettes' },
+];
+
+export default function RecipesScreen() {
+  const { colors, size, spacing } = useTheme();
+  const router = useRouter();
+  const { status, reload, recipes: library, portionCost } = useCatalog();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('toutes');
+  const [isExtended, setIsExtended] = useState(true);
+
+  // Le carnet vient de SQLite : chargement, erreur, vide (aucune recette) ou liste, suivie en direct.
+  const state = status === 'ready' ? (library.length ? 'success' : 'empty') : status;
+  const isMine = (r: Recipe) => r.source === 'perso';
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return library.filter(
+      (r) => (filter === 'toutes' || (filter === 'mine' ? isMine(r) : r.tags.includes(filter))) && (!q || r.name.toLowerCase().includes(q)),
+    );
+  }, [library, query, filter]);
+
+  const hasList = state === 'success';
+  const mine = library.filter(isMine).length;
+  const shown = library;
+
+  const header = (
+    <View style={{ gap: spacing[4], paddingHorizontal: spacing[3], paddingBottom: spacing[4] }}>
+      <TopAppBar
+        title="Recettes"
+        subtitle={hasList ? `${shown.length} recettes${mine ? ` · ${mine} à toi` : ''}` : undefined}
+        actions={[{ icon: 'travel-explore', label: 'Découvrir des recettes', onPress: () => router.push('/recettes/decouvrir') }]}
+      />
+
+      <SearchBar value={query} onChangeText={setQuery} placeholder="Pois chiches, pâtes, 15 min…" label="Rechercher une recette" trailing="tune" />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        accessibilityLabel="Filtrer les recettes"
+        style={{ marginHorizontal: -spacing[3], marginVertical: -spacing[2] }}
+        contentContainerStyle={{ gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: spacing[2] }}
+      >
+        {FILTERS.map((f) => <Chip key={f.id} label={f.label} selected={filter === f.id} onPress={() => setFilter(f.id)} />)}
+      </ScrollView>
+
+    </View>
+  );
+
+  let body: React.ReactNode;
+  if (state === 'loading') {
+    body = (
+      <View>
+        {header}
+        <View style={[styles.loading, { paddingVertical: spacing[12] }]}>
+          <LoadingIndicator label="Chargement des recettes" />
+        </View>
+      </View>
+    );
+  } else if (state === 'empty') {
+    body = (
+      <View>
+        {header}
+        <EmptyState
+          title="Aucune recette pour l’instant"
+          text="Ajoute ta première recette, ou trouves-en une dans Découvrir."
+          action={{ label: 'Nouvelle recette', onPress: () => router.push('/recipe/nouvelle') }}
+        />
+      </View>
+    );
+  } else if (state === 'error') {
+    body = (
+      <View>
+        {header}
+        <EmptyState
+          tone="error"
+          title="Impossible de charger les recettes"
+          text="Elles sont toujours enregistrées sur ton téléphone. Réessaie."
+          action={{ label: 'Réessayer', icon: 'refresh', onPress: reload }}
+        />
+      </View>
+    );
+  } else {
+    body = (
+      <FlatList
+        data={visible}
+        keyExtractor={(r) => r.id}
+        ListHeaderComponent={header}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ paddingBottom: size.fab + spacing[8] }}
+        ItemSeparatorComponent={() => <View style={{ height: spacing[2] }} />}
+        onScroll={(e) => {
+          const y = e.nativeEvent.contentOffset.y;
+          if (y > 24 && isExtended) {
+            setIsExtended(false);
+          } else if (y <= 24 && !isExtended) {
+            setIsExtended(true);
+          }
+        }}
+        scrollEventThrottle={16}
+        ListEmptyComponent={
+          <EmptyState
+            title="Aucune recette ne correspond"
+            text="Essaie un autre mot ou retire le filtre."
+            action={{
+              label: 'Tout afficher',
+              icon: 'filter-list-off',
+              onPress: () => {
+                setQuery('');
+                setFilter('toutes');
+              },
+            }}
+          />
+        }
+        renderItem={({ item, index }) => (
+          <View style={{ paddingHorizontal: spacing[3] }}>
+            <RecipeCard recipe={item} cost={portionCost(item)} index={index} onPress={() => router.push(`/recipe/${item.id}`)} />
+          </View>
+        )}
+      />
+    );
+  }
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={['top']}>
+      {body}
+      {hasList ? (
+        <Fab
+          label="Nouvelle recette"
+          icon="add"
+          tucked={!isExtended}
+          onPress={() => router.push('/recipe/nouvelle')}
+          style={{ right: spacing[4], bottom: spacing[4] }}
+        />
+      ) : null}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  loading: { alignItems: 'center' },
+  banner: { flexDirection: 'row', alignItems: 'flex-start' },
+  bannerText: { flex: 1 },
+});

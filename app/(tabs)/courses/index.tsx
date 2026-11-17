@@ -1,0 +1,134 @@
+// Version de transition (lot 0) branchée sur SQLite : la mise en page fidèle à 09 et 10 arrive au lot 3.
+import React, { useState } from 'react';
+import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { useTheme } from '../../../ThemeProvider';
+import { IngredientId, STORES, StoreId } from '../../../data/model';
+import { useCatalog } from '../../../features/catalog/CatalogProvider';
+import { euro } from '../../../features/format';
+import { useSettings } from '../../../features/settings/SettingsProvider';
+import { usePlanning } from '../../../features/planning/planningStore';
+import { shoppingText } from '../../../features/planning/shopping';
+import { fromWeekKey, shortDate } from '../../../features/planning/week';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { ListGroup } from '../../../components/ui/ListGroup';
+import { LoadingIndicator } from '../../../components/ui/LoadingIndicator';
+import { ShoppingItem } from '../../../components/ui/ShoppingItem';
+import { TITLE_SCALE, TopAppBar } from '../../../components/ui/TopAppBar';
+import { WavyProgress } from '../../../components/ui/WavyProgress';
+import { useCountUp } from '../../../components/ui/motion';
+import { PriceSheet } from '../../../components/sheets/PriceSheet';
+
+export default function CoursesScreen() {
+  const { colors, type, shape, spacing, elevation } = useTheme();
+  const router = useRouter();
+  const { status, reload, weekStart, shopping, checked, toggleCheck } = usePlanning();
+  const { settings, update } = useSettings();
+  const { store } = useCatalog();
+  const [editing, setEditing] = useState<IngredientId | null>(null);
+  const [flash, setFlash] = useState<{ id: IngredientId; n: number } | null>(null);
+  const total = useCountUp(shopping.total);
+
+  const items = shopping.items;
+  const done = items.filter((i) => checked[i.ingredientId]).length;
+  const myStores = (settings?.stores ?? []) as StoreId[];
+  const overline = `Semaine du ${shortDate(fromWeekKey(weekStart))}`;
+
+  // Fermer la feuille de partage n'est pas une erreur : rien à signaler.
+  const share = () => Share.share({ message: shoppingText(shopping, STORES[store], euro) }).catch(() => {});
+
+  let body: React.ReactNode;
+  if (status === 'loading') {
+    body = (
+      <View style={[styles.center, { paddingVertical: spacing[12] }]}>
+        <LoadingIndicator label="Calcul de la liste" />
+      </View>
+    );
+  } else if (status === 'error') {
+    body = (
+      <EmptyState
+        tone="error"
+        title="Impossible d’afficher ta liste"
+        text="Ton planning est toujours enregistré sur ton téléphone. Réessaie."
+        action={{ label: 'Réessayer', icon: 'refresh', onPress: reload }}
+      />
+    );
+  } else if (!items.length) {
+    body = (
+      <EmptyState
+        title="Ta liste est vide"
+        text="Planifie quelques repas : la liste se remplit toute seule, rayon par rayon."
+        action={{ label: 'Planifier ma semaine', icon: 'calendar-month', onPress: () => router.navigate('/semaine') }}
+      />
+    );
+  } else {
+    body = (
+      <>
+        {myStores.length > 1 ? (
+          <ButtonGroup
+            label="Magasin"
+            options={myStores.map((id) => ({ value: id, label: STORES[id] }))}
+            value={store}
+            onChange={(currentStore) => update((s) => ({ ...s, currentStore }))}
+          />
+        ) : null}
+        <View style={[elevation.level1, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[2] }]}>
+          <View style={styles.between}>
+            <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Total estimé chez {STORES[store]}</Text>
+            <Text style={[type.bodyMedium, styles.num, { color: colors.onSurfaceVariant }]}>
+              {done} / {items.length} dans le panier
+            </Text>
+          </View>
+          <Text maxFontSizeMultiplier={TITLE_SCALE} style={[type.displaySmall, styles.num, { color: colors.onSurface }]}>{euro(total)}</Text>
+          <WavyProgress value={done / items.length} label="Articles dans le panier" />
+        </View>
+        {shopping.groups.map((group) => (
+          <View key={group.aisle} style={{ gap: spacing[2] }}>
+            <Text style={[type.labelMedium, styles.upper, { color: colors.onSurfaceVariant, paddingHorizontal: spacing[1] }]}>
+              {group.label} · {group.items.length}
+            </Text>
+            <ListGroup>
+              {group.items.map((item) => (
+                <ShoppingItem
+                  key={item.ingredientId}
+                  name={item.name}
+                  qty={item.qty}
+                  price={item.price}
+                  checked={!!checked[item.ingredientId]}
+                  edited={item.edited}
+                  flash={flash?.id === item.ingredientId ? flash.n : undefined}
+                  onToggle={() => toggleCheck(item.ingredientId)}
+                  onEditPrice={() => setEditing(item.ingredientId)}
+                />
+              ))}
+            </ListGroup>
+          </View>
+        ))}
+      </>
+    );
+  }
+
+  return (
+    <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.surface }]}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing[3], paddingBottom: spacing[8], gap: spacing[4] }}>
+        <TopAppBar
+          overline={overline}
+          title="Courses"
+          actions={items.length ? [{ icon: 'ios-share', label: 'Partager la liste', onPress: share }] : []}
+        />
+        {body}
+      </ScrollView>
+      <PriceSheet ingredientId={editing} onClose={() => setEditing(null)} onApplied={(id) => setFlash({ id, n: (flash?.n ?? 0) + 1 })} />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  center: { alignItems: 'center' },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' },
+  num: { fontVariant: ['tabular-nums'] },
+  upper: { textTransform: 'uppercase' },
+});

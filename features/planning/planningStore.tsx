@@ -1,57 +1,148 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
-import { useCatalog } from '../catalog/CatalogProvider';
-import { useSettings } from '../onboarding/SettingsProvider';
-import { DEFAULT_ANSWERS, Slot } from '../onboarding/settings';
-import { DayId, WeekPlan, dayIndex, DAYS, emptyWeek, sampleWeek, weekCost } from './week';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useSQLiteContext } from 'expo-sqlite';
+import { IngredientId, Slot, WeekSummary } from '../../data/model';
+import { SAMPLE_WEEK } from '../../data/demo';
+import { loadChecks, loadHistory, loadWeek, saveCheck, saveMeal, saveSummary, saveWeek, weeksToArchive } from '../../db/planning';
+import { useSnackbar } from '../../components/ui/Snackbar';
+import { SAVE_ERROR, useCatalog } from '../catalog/CatalogProvider';
+import { LoadStatus, useSettings } from '../settings/SettingsProvider';
+import { DEFAULT_ANSWERS } from '../settings/settings';
+import { ShoppingList, remainingCount, shoppingList } from './shopping';
+import { useWeekStart } from './useWeekStart';
+import {
+  MealSlotData,
+  WeekPlan,
+  assignMeal,
+  dayIndex,
+  emptyWeek,
+  findMeal,
+  plannedMeals,
+  removeMeal,
+  restoreMeal,
+  sampleWeek,
+  summarizeWeek,
+  togglePrepared,
+  weekCost,
+} from './week';
 
 type PlanningContextValue = {
+  status: LoadStatus;
+  reload: () => void;
+  weekStart: string; // lundi de la semaine en cours, « 2026-11-09 »
   plan: WeekPlan;
-  slots: Slot[]; // créneaux choisis à l'onboarding
+  slots: Slot[]; // créneaux choisis dans les réglages
   weeklyBudget: number;
-  selectedDay: DayId;
-  setSelectedDay: (day: DayId) => void;
-  assignRecipe: (day: DayId, slot: Slot, recipeId: string) => void;
-  removeRecipe: (day: DayId, slot: Slot) => void;
-  togglePrepared: (day: DayId, slot: Slot) => void;
+  selectedDay: number;
+  setSelectedDay: (day: number) => void;
+  assign: (day: number, slot: Slot, recipeId: string) => void; // choisir ou remplacer
+  remove: (day: number, slot: Slot) => MealSlotData | undefined; // renvoie le repas retiré, pour « Annuler »
+  restore: (meal: MealSlotData) => void;
+  togglePrepared: (day: number, slot: Slot) => void;
   loadSample: () => void;
-  clearWeek: () => void;
   isEmpty: boolean;
   weekCost: number;
+  history: WeekSummary[]; // semaines terminées, de la plus ancienne à la plus récente
+  checked: Record<IngredientId, boolean>;
+  toggleCheck: (id: IngredientId) => void;
+  shopping: ShoppingList; // liste de la semaine dans le magasin courant
+  remaining: number; // articles pas encore dans le panier
 };
 
 const PlanningContext = createContext<PlanningContextValue | null>(null);
 
-const setMeal = (plan: WeekPlan, day: DayId, slot: Slot, change: (m: WeekPlan['meals'][number]) => WeekPlan['meals'][number]) => ({
-  meals: plan.meals.map((m) => (m.day === day && m.slot === slot ? change(m) : m)),
-});
-
-// Planning de la semaine en cours, en mémoire : il sera enregistré dans SQLite en phase 1.
+// Planning de la semaine en cours, cases cochées et historique, lus dans SQLite et enregistrés à chaque changement.
+// Au lancement, les semaines passées qui ont des repas sont résumées dans l'historique du Bilan.
 export function PlanningProvider({ children }: { children: React.ReactNode }) {
+  const db = useSQLiteContext();
   const { settings } = useSettings();
-  const { findRecipe, portionCost } = useCatalog();
+  const catalog = useCatalog();
+  const { show } = useSnackbar();
+  const weekStart = useWeekStart();
+  const [status, setStatus] = useState<LoadStatus>('loading');
+  const [attempt, setAttempt] = useState(0);
   const [plan, setPlan] = useState<WeekPlan>(emptyWeek);
-  const [selectedDay, setSelectedDay] = useState<DayId>(DAYS[dayIndex(new Date())].id);
+  const [checked, setChecked] = useState<Record<IngredientId, boolean>>({});
+  const [history, setHistory] = useState<WeekSummary[]>([]);
+  const [selectedDay, setSelectedDay] = useState(() => dayIndex(new Date()));
   const slots = settings?.slots ?? DEFAULT_ANSWERS.slots;
   const weeklyBudget = settings?.weeklyBudget ?? DEFAULT_ANSWERS.weeklyBudget;
+  const { status: catalogStatus, findRecipe, portionCost, prices, store } = catalog;
 
-  const value = useMemo<PlanningContextValue>(
-    () => ({
+  useEffect(() => {
+    if (catalogStatus !== 'ready') return;
+    let active = true;
+    (async () => {
+      // Le coût d'une semaine passée est recalculé avec les prix d'aujourd'hui : l'historique des prix n'est pas gardé.
+      for (const past of await weeksToArchive(db, weekStart)) {
+        const pastPlan = await loadWeek(db, past);
+        await saveSummary(db, summarizeWeek(past, pastPlan, weekCost(pastPlan, findRecipe, portionCost), weeklyBudget));
+      }
+      const [p, c, h] = await Promise.all([loadWeek(db, weekStart), loadChecks(db, weekStart), loadHistory(db)]);
+      if (!active) return;
+      setPlan(p);
+      setChecked(c);
+      setHistory(h);
+      setSelectedDay(dayIndex(new Date()));
+      setStatus('ready');
+    })().catch(() => active && setStatus('error'));
+    return () => {
+      active = false;
+    };
+    // L'archivage ne se refait qu'au changement de semaine, pas à chaque changement de prix ou de budget.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, weekStart, catalogStatus, attempt]);
+
+  // Le créneau change tout de suite à l'écran, puis il est enregistré.
+  const change = useCallback(
+    (next: WeekPlan, day: number, slot: Slot) => {
+      setPlan(next);
+      const meal = findMeal(next, day, slot);
+      if (meal) saveMeal(db, weekStart, meal).catch(() => show(SAVE_ERROR));
+    },
+    [db, weekStart, show],
+  );
+
+  const value = useMemo<PlanningContextValue>(() => {
+    const list = shoppingList(plan, findRecipe, prices, store);
+    return {
+      status: catalogStatus === 'error' ? 'error' : status,
+      reload: () => {
+        setStatus('loading');
+        setAttempt((n) => n + 1);
+        if (catalogStatus === 'error') catalog.reload();
+      },
+      weekStart,
       plan,
       slots,
       weeklyBudget,
       selectedDay,
       setSelectedDay,
-      assignRecipe: (day, slot, recipeId) => setPlan((prev) => setMeal(prev, day, slot, (m) => ({ ...m, recipeId, prepared: false }))),
-      removeRecipe: (day, slot) => setPlan((prev) => setMeal(prev, day, slot, (m) => ({ ...m, recipeId: null, prepared: false }))),
-      togglePrepared: (day, slot) =>
-        setPlan((prev) => setMeal(prev, day, slot, (m) => (m.recipeId ? { ...m, prepared: !m.prepared } : m))),
-      loadSample: () => setPlan(sampleWeek(slots)),
-      clearWeek: () => setPlan(emptyWeek()),
-      isEmpty: plan.meals.every((m) => !m.recipeId),
+      assign: (day, slot, recipeId) => change(assignMeal(plan, day, slot, recipeId), day, slot),
+      remove: (day, slot) => {
+        const { plan: next, removed } = removeMeal(plan, day, slot);
+        change(next, day, slot);
+        return removed;
+      },
+      restore: (meal) => change(restoreMeal(plan, meal), meal.day, meal.slot),
+      togglePrepared: (day, slot) => change(togglePrepared(plan, day, slot), day, slot),
+      loadSample: () => {
+        const next = sampleWeek(SAMPLE_WEEK, slots);
+        setPlan(next);
+        saveWeek(db, weekStart, next).catch(() => show(SAVE_ERROR));
+      },
+      isEmpty: plannedMeals(plan).length === 0,
       weekCost: weekCost(plan, findRecipe, portionCost),
-    }),
-    [plan, slots, weeklyBudget, selectedDay, findRecipe, portionCost],
-  );
+      history,
+      checked,
+      toggleCheck: (id) => {
+        const on = !checked[id];
+        setChecked({ ...checked, [id]: on });
+        saveCheck(db, weekStart, id, on).catch(() => show(SAVE_ERROR));
+      },
+      shopping: list,
+      remaining: remainingCount(list, checked),
+    };
+  }, [plan, findRecipe, prices, store, catalogStatus, status, weekStart, slots, weeklyBudget, selectedDay, change, history, checked, db, show, portionCost, catalog]);
 
   return <PlanningContext.Provider value={value}>{children}</PlanningContext.Provider>;
 }

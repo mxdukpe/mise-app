@@ -1,84 +1,171 @@
 import { describe, expect, it } from '@jest/globals';
-import { DISCOVER_RECIPES, RECIPES, StoreId } from '../../data';
+import { DISCOVER_RECIPES, INGREDIENTS, RECIPES, SAMPLE_WEEK } from '../../data/demo';
+import { Slot, StoreId } from '../../data/model';
+import { NO_OVERRIDES, PriceOverrides, withLinePrice } from '../prices/prices';
 import { portionCost } from '../recipes/cost';
-import { withLinePrice } from '../prices/prices';
-import { aggregateShoppingList, shoppingTotal } from './shopping';
+import { compareStores, remainingCount, shoppingList } from './shopping';
 import {
   WeekPlan,
+  assignMeal,
+  bestStreak,
   currentStreak,
   dayIndex,
   dayTitle,
   emptyWeek,
+  findMeal,
+  fromWeekKey,
+  isLeftover,
   plannedMeals,
   preparedCount,
+  removeMeal,
+  restoreMeal,
   sampleWeek,
   startOfWeek,
+  summarizeWeek,
+  togglePrepared,
   weekCost,
+  weekKey,
   weekRange,
 } from './week';
 
 const find = (id: string) => RECIPES.find((r) => r.id === id) ?? DISCOVER_RECIPES.find((r) => r.id === id);
-const cost = (plan: WeekPlan, store: StoreId) => weekCost(plan, find, (r) => portionCost(r, store));
+const prices = (overrides: PriceOverrides = NO_OVERRIDES) => ({ ingredients: INGREDIENTS, overrides });
+const cost = (plan: WeekPlan, store: StoreId) => weekCost(plan, find, (r) => portionCost(r, prices(), store));
+const sample = (slots: Slot[] = ['midi', 'soir']) => sampleWeek(SAMPLE_WEEK, slots);
 
 // Valeurs de référence calculées avec le code du prototype (semaine d'exemple, 11 repas).
 describe('semaine d’exemple', () => {
   it('reprend les 11 repas du prototype, limités aux créneaux choisis', () => {
-    expect(plannedMeals(sampleWeek(['midi', 'soir']))).toHaveLength(11);
-    expect(plannedMeals(sampleWeek(['midi']))).toHaveLength(6);
-    expect(preparedCount(sampleWeek(['midi', 'soir']))).toBe(1);
+    expect(plannedMeals(sample())).toHaveLength(11);
+    expect(plannedMeals(sample(['midi']))).toHaveLength(6);
+    expect(preparedCount(sample())).toBe(1);
   });
 
   it('coûte une portion par créneau, comme le prototype', () => {
-    expect(cost(sampleWeek(['midi', 'soir']), 'aldi').toFixed(2)).toBe('12.12');
-    expect(cost(sampleWeek(['midi', 'soir']), 'auchan').toFixed(2)).toBe('13.35');
+    expect(cost(sample(), 'aldi').toFixed(2)).toBe('12.12');
+    expect(cost(sample(), 'auchan').toFixed(2)).toBe('13.35');
     expect(cost(emptyWeek(), 'aldi')).toBe(0);
   });
+});
 
-  it('compte les jours d’affilée avec un repas préparé', () => {
-    expect(currentStreak(sampleWeek(['midi', 'soir']))).toBe(1);
-    expect(currentStreak(emptyWeek())).toBe(0);
+describe('modifier le planning', () => {
+  it('remplace une recette et repart d’un repas non préparé', () => {
+    const plan = assignMeal(sample(), 0, 'midi', 'omelette');
+    expect(findMeal(plan, 0, 'midi')).toEqual({ day: 0, slot: 'midi', recipeId: 'omelette', prepared: false });
+  });
+
+  it('retire un repas, puis l’annule à l’identique', () => {
+    const { plan, removed } = removeMeal(sample(), 0, 'midi');
+    expect(findMeal(plan, 0, 'midi')?.recipeId).toBeNull();
+    expect(plannedMeals(plan)).toHaveLength(10);
+    expect(removed).toEqual({ day: 0, slot: 'midi', recipeId: 'curry', prepared: true });
+    expect(restoreMeal(plan, removed!)).toEqual(sample());
+  });
+
+  it('coche et décoche un repas préparé, jamais un créneau vide', () => {
+    expect(findMeal(togglePrepared(sample(), 0, 'soir'), 0, 'soir')?.prepared).toBe(true);
+    expect(findMeal(togglePrepared(emptyWeek(), 0, 'soir'), 0, 'soir')?.prepared).toBe(false);
+  });
+});
+
+describe('« (reste) »', () => {
+  it('marque une recette batch qui revient dans la semaine', () => {
+    const plan = sample();
+    expect(isLeftover(plan, 0, 'midi', find)).toBe(false); // curry, premier
+    expect(isLeftover(plan, 1, 'midi', find)).toBe(true); // curry, revient mardi
+    expect(isLeftover(plan, 3, 'midi', find)).toBe(true); // soupe
+    expect(isLeftover(plan, 6, 'soir', find)).toBe(true); // riz sauté, batch
+  });
+
+  it('ignore une recette qui n’est pas batch', () => {
+    const plan = assignMeal(assignMeal(emptyWeek(), 0, 'midi', 'pesto'), 1, 'midi', 'pesto');
+    expect(isLeftover(plan, 1, 'midi', find)).toBe(false);
+  });
+
+  it('suit l’ordre de la semaine, le midi avant le soir', () => {
+    const plan = assignMeal(assignMeal(emptyWeek(), 2, 'soir', 'chili'), 2, 'midi', 'chili');
+    expect(isLeftover(plan, 2, 'midi', find)).toBe(false);
+    expect(isLeftover(plan, 2, 'soir', find)).toBe(true);
+  });
+});
+
+describe('séries', () => {
+  const prepared = (days: number[]) => days.reduce((p, d) => togglePrepared(assignMeal(p, d, 'midi', 'pesto'), d, 'midi'), emptyWeek());
+
+  it('compte les jours d’affilée jusqu’à aujourd’hui', () => {
+    expect(currentStreak(prepared([0, 1, 2]), 2)).toBe(3);
+    expect(currentStreak(prepared([0, 2, 3]), 3)).toBe(2);
+    expect(currentStreak(emptyWeek(), 4)).toBe(0);
+  });
+
+  it('ne casse pas la série tant que la journée n’est pas finie', () => {
+    expect(currentStreak(prepared([0, 1, 2]), 3)).toBe(3);
+  });
+
+  it('garde la plus longue série d’une semaine terminée', () => {
+    expect(bestStreak(prepared([0, 1, 3, 4, 5]))).toBe(3);
   });
 });
 
 describe('liste de courses', () => {
-  const week = sampleWeek(['midi', 'soir']);
+  const week = sample();
 
   it('donne le même total que le prototype chez Aldi et chez Auchan', () => {
-    const aldi = aggregateShoppingList(week, 'aldi', find);
-    expect(aldi.flatMap((g) => g.items)).toHaveLength(22);
-    expect(shoppingTotal(aldi).toFixed(2)).toBe('28.50');
-    expect(shoppingTotal(aggregateShoppingList(week, 'auchan', find)).toFixed(2)).toBe('31.39');
+    const aldi = shoppingList(week, find, prices(), 'aldi');
+    expect(aldi.items).toHaveLength(22);
+    expect(aldi.total.toFixed(2)).toBe('28.50');
+    expect(shoppingList(week, find, prices(), 'auchan').total.toFixed(2)).toBe('31.39');
   });
 
-  it('range les rayons dans l’ordre de chaque magasin', () => {
-    expect(aggregateShoppingList(week, 'aldi', find).map((g) => g.aisle)).toEqual(['epicerie', 'frais', 'fruits', 'boulangerie']);
-    expect(aggregateShoppingList(week, 'auchan', find).map((g) => g.aisle)).toEqual(['fruits', 'frais', 'epicerie', 'boulangerie']);
+  it('compare les magasins', () => {
+    const totals = compareStores(week, find, prices(), ['aldi', 'auchan']).map((t) => [t.store, t.total.toFixed(2)]);
+    expect(totals).toEqual([
+      ['aldi', '28.50'],
+      ['auchan', '31.39'],
+    ]);
+  });
+
+  it('range les rayons dans l’ordre de chaque magasin, les articles par nom', () => {
+    expect(shoppingList(week, find, prices(), 'aldi').groups.map((g) => g.aisle)).toEqual(['epicerie', 'frais', 'fruits', 'boulangerie']);
+    expect(shoppingList(week, find, prices(), 'auchan').groups.map((g) => g.aisle)).toEqual(['fruits', 'frais', 'epicerie', 'boulangerie']);
+    const frais = shoppingList(week, find, prices(), 'aldi').groups[1].items.map((i) => i.name);
+    expect(frais).toEqual([...frais].sort((a, b) => a.localeCompare(b, 'fr')));
   });
 
   it('additionne un ingrédient partagé puis arrondit au conditionnement', () => {
-    const items = aggregateShoppingList(week, 'aldi', find).flatMap((g) => g.items);
+    const items = shoppingList(week, find, prices(), 'aldi').items;
     const oignon = items.find((i) => i.ingredientId === 'oignon')!;
     expect(oignon.packs).toBe(4);
     expect(oignon.qty).toBe('4 pièces');
     expect(items.find((i) => i.ingredientId === 'riz')!.qty).toBe('1 kg');
   });
 
-  it('applique un prix corrigé et le signale', () => {
+  it('applique un prix corrigé et dit s’il est gardé ou pour cette liste', () => {
     // Œufs : 1 boîte de 6 dans la liste, vue à 2,19 € en rayon.
-    const overrides = withLinePrice({}, 'oeuf', 'aldi', 2.19, 1);
-    const items = aggregateShoppingList(week, 'aldi', find, overrides).flatMap((g) => g.items);
-    const oeuf = items.find((i) => i.ingredientId === 'oeuf')!;
-    expect(oeuf.totalPrice).toBeCloseTo(2.19, 10);
-    expect(oeuf.edited).toBe(true);
-    expect(shoppingTotal(aggregateShoppingList(week, 'aldi', find, overrides)).toFixed(2)).toBe('28.80');
+    const kept = withLinePrice(NO_OVERRIDES, 'oeuf', 'aldi', 2.19, 1, 'kept');
+    const list = shoppingList(week, find, prices(kept), 'aldi');
+    const oeuf = list.items.find((i) => i.ingredientId === 'oeuf')!;
+    expect(oeuf.price).toBeCloseTo(2.19, 10);
+    expect(oeuf.edited).toBe('kept');
+    expect(list.total.toFixed(2)).toBe('28.80');
+    const once = withLinePrice(NO_OVERRIDES, 'oeuf', 'aldi', 2.19, 1, 'list');
+    expect(shoppingList(week, find, prices(once), 'aldi').items.find((i) => i.ingredientId === 'oeuf')!.edited).toBe('list');
+  });
+
+  it('compte les articles qui restent à mettre dans le panier', () => {
+    const list = shoppingList(week, find, prices(), 'aldi');
+    expect(remainingCount(list, {})).toBe(22);
+    expect(remainingCount(list, { oeuf: true, riz: true, sel: true })).toBe(20);
   });
 
   it('est vide quand la semaine est vide', () => {
-    expect(aggregateShoppingList(emptyWeek(), 'aldi', find)).toEqual([]);
+    const list = shoppingList(emptyWeek(), find, prices(), 'aldi');
+    expect(list.groups).toEqual([]);
+    expect(list.total).toBe(0);
   });
 });
 
-describe('dates de la semaine', () => {
+describe('semaine en cours', () => {
   const jeudi = new Date(2026, 9, 29); // jeudi 29 octobre 2026
 
   it('part du lundi de la semaine en cours', () => {
@@ -87,10 +174,29 @@ describe('dates de la semaine', () => {
     expect(dayIndex(new Date(2026, 10, 1))).toBe(6); // dimanche
   });
 
+  it('identifie la semaine par la date de son lundi, même en changeant de mois', () => {
+    expect(weekKey(jeudi)).toBe('2026-10-26');
+    expect(weekKey(new Date(2026, 10, 1))).toBe('2026-10-26');
+    expect(weekKey(new Date(2026, 10, 2))).toBe('2026-11-02');
+    expect(fromWeekKey('2026-10-26').getTime()).toBe(new Date(2026, 9, 26).getTime());
+  });
+
   it('affiche les dates comme les maquettes', () => {
     const monday = startOfWeek(jeudi);
     expect(weekRange(monday)).toBe('26 oct. – 1 nov.');
     expect(dayTitle(monday, 3)).toBe('Jeudi 29');
     expect(dayTitle(monday, 6)).toBe('Dimanche 1er');
+  });
+
+  it('résume une semaine terminée pour le bilan', () => {
+    expect(summarizeWeek('2026-10-26', sample(), 12.1234, 40)).toEqual({
+      weekStart: '2026-10-26',
+      planned: 11,
+      prepared: 1,
+      spent: 12.12,
+      budget: 40,
+      streak: 1,
+      demo: false,
+    });
   });
 });

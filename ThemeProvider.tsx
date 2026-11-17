@@ -1,8 +1,7 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useMemo } from 'react';
 import { useColorScheme } from 'react-native';
 import { palettes, Palette, spacing, shape, size, springs, type, elevation, fonts } from './theme';
-
-export type ThemeMode = 'system' | 'light' | 'dark';
+import type { ThemeMode } from './features/settings/settings';
 
 type ThemeContextValue = {
   colors: Palette;
@@ -20,10 +19,17 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-// Le mode suit le système ; `setMode` sert aux outils de démo pour forcer clair ou sombre.
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+// Thème Clair / Auto / Sombre choisi dans les Réglages (`mode`, enregistré avec les réglages) ; Auto suit l'iPhone.
+export function ThemeProvider({
+  mode = 'system',
+  onModeChange = () => {},
+  children,
+}: {
+  mode?: ThemeMode;
+  onModeChange?: (mode: ThemeMode) => void;
+  children: React.ReactNode;
+}) {
   const system = useColorScheme();
-  const [mode, setMode] = useState<ThemeMode>('system');
   const isDark = mode === 'system' ? system === 'dark' : mode === 'dark';
 
   const value = useMemo<ThemeContextValue>(
@@ -31,7 +37,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       colors: isDark ? palettes.dark : palettes.light,
       isDark,
       mode,
-      setMode,
+      setMode: onModeChange,
       spacing,
       shape,
       size,
@@ -40,7 +46,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       elevation,
       fonts,
     }),
-    [isDark, mode],
+    [isDark, mode, onModeChange],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

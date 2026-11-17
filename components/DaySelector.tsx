@@ -2,13 +2,13 @@ import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../ThemeProvider';
-import { useReduceMotion } from './ui';
-import { DayId, DAYS } from '../features/planning/week';
+import { useReduceMotion } from './ui/motion';
+import { DAYS } from '../features/planning/week';
 
 type Props = {
-  selected: DayId;
-  onSelect: (day: DayId) => void;
-  hasMeals?: (day: DayId) => boolean;
+  selected: number;
+  onSelect: (day: number) => void;
+  hasMeals?: (day: number) => boolean;
 };
 
 // Barre horizontale des 7 jours de la semaine avec indicateur actif animé.
@@ -16,14 +16,8 @@ export function DaySelector({ selected, onSelect, hasMeals }: Props) {
   const { spacing } = useTheme();
   return (
     <View accessibilityRole="tablist" accessibilityLabel="Jours de la semaine" style={[styles.row, { gap: spacing[1] }]}>
-      {DAYS.map((d) => (
-        <DayChip
-          key={d.id}
-          day={d}
-          selected={d.id === selected}
-          hasMeal={hasMeals?.(d.id) ?? false}
-          onPress={() => onSelect(d.id)}
-        />
+      {DAYS.map((d, i) => (
+        <DayChip key={d.short} day={d} selected={i === selected} hasMeal={hasMeals?.(i) ?? false} onPress={() => onSelect(i)} />
       ))}
     </View>
   );

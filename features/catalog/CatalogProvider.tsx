@@ -1,46 +1,99 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
-import { DISCOVER_RECIPES, IngredientId, RECIPES, Recipe, StoreId } from '../../data';
-import { useSettings } from '../onboarding/SettingsProvider';
-import { PriceOverrides, withLinePrice, withoutOverride } from '../prices/prices';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useSQLiteContext } from 'expo-sqlite';
+import { Ingredient, IngredientId, Recipe, StoreId } from '../../data/model';
+import { loadIngredients, loadOverrides, loadRecipes, saveOverrides, saveRecipe } from '../../db/catalog';
+import { useSnackbar } from '../../components/ui/Snackbar';
+import { useWeekStart } from '../planning/useWeekStart';
+import { LoadStatus, useSettings } from '../settings/SettingsProvider';
+import { NO_OVERRIDES, PriceOverrides, PriceScope, Prices, withLinePrice, withoutOverride } from '../prices/prices';
 import { portionCost, recipeCost } from '../recipes/cost';
 
 type CatalogContextValue = {
+  status: LoadStatus;
+  reload: () => void;
+  ingredients: Record<IngredientId, Ingredient>;
   recipes: Recipe[]; // carnet : recettes de démarrage, créées et importées
-  findRecipe: (id: string) => Recipe | undefined; // carnet ou idées de Découvrir
+  findRecipe: (id: string) => Recipe | undefined; // carnet, ou idée de Découvrir déjà affichée
   inLibrary: (id: string) => boolean;
-  addRecipe: (recipe: Recipe) => void;
-  store: StoreId; // magasin courant, lu dans les réglages
-  overrides: PriceOverrides;
-  setLinePrice: (id: IngredientId, linePrice: number, packs: number) => void;
+  saveRecipe: (recipe: Recipe) => Promise<void>; // créer, modifier ou importer
+  showIdeas: (ideas: Recipe[]) => void; // idées de Découvrir, pour pouvoir ouvrir leur fiche
+  store: StoreId; // magasin de la liste, lu dans les réglages
+  prices: Prices;
+  setLinePrice: (id: IngredientId, linePrice: number, packs: number, scope: PriceScope) => void;
   resetPrice: (id: IngredientId) => void;
+  setOverrides: (overrides: PriceOverrides) => void; // « Annuler » une correction, « Revenir aux prix de base »
   recipeCost: (recipe: Recipe) => number;
   portionCost: (recipe: Recipe) => number;
 };
 
 const CatalogContext = createContext<CatalogContextValue | null>(null);
 
-// Recettes et prix de l'app, en mémoire : ils seront enregistrés dans SQLite en phase 1.
+export const SAVE_ERROR = 'Ce changement n’a pas pu être enregistré. Réessaie.';
+
+// Recettes, ingrédients et prix corrigés, lus dans SQLite au lancement puis enregistrés à chaque changement.
 export function CatalogProvider({ children }: { children: React.ReactNode }) {
+  const db = useSQLiteContext();
   const { settings } = useSettings();
-  const [recipes, setRecipes] = useState<Recipe[]>(RECIPES);
-  const [overrides, setOverrides] = useState<PriceOverrides>({});
+  const { show } = useSnackbar();
+  const weekStart = useWeekStart();
+  const [status, setStatus] = useState<LoadStatus>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const [ingredients, setIngredients] = useState<Record<IngredientId, Ingredient>>({});
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [ideas, setIdeas] = useState<Recipe[]>([]);
+  const [overrides, setOverridesState] = useState<PriceOverrides>(NO_OVERRIDES);
   const store = settings?.currentStore ?? 'aldi';
 
-  const value = useMemo<CatalogContextValue>(() => {
-    const inLibrary = (id: string) => recipes.some((r) => r.id === id);
-    return {
-      recipes,
-      findRecipe: (id) => recipes.find((r) => r.id === id) ?? DISCOVER_RECIPES.find((r) => r.id === id),
-      inLibrary,
-      addRecipe: (recipe) => setRecipes((prev) => (prev.some((r) => r.id === recipe.id) ? prev : [...prev, recipe])),
-      store,
-      overrides,
-      setLinePrice: (id, linePrice, packs) => setOverrides((prev) => withLinePrice(prev, id, store, linePrice, packs)),
-      resetPrice: (id) => setOverrides((prev) => withoutOverride(prev, id, store)),
-      recipeCost: (recipe) => recipeCost(recipe, store, overrides),
-      portionCost: (recipe) => portionCost(recipe, store, overrides),
+  useEffect(() => {
+    let active = true;
+    Promise.all([loadIngredients(db), loadRecipes(db), loadOverrides(db, weekStart)])
+      .then(([i, r, o]) => {
+        if (!active) return;
+        setIngredients(i);
+        setRecipes(r);
+        setOverridesState(o);
+        setStatus('ready');
+      })
+      .catch(() => active && setStatus('error'));
+    return () => {
+      active = false;
     };
-  }, [recipes, overrides, store]);
+  }, [db, weekStart, attempt]);
+
+  const persistOverrides = useCallback(
+    (next: PriceOverrides) => {
+      setOverridesState(next);
+      saveOverrides(db, next, weekStart).catch(() => show(SAVE_ERROR));
+    },
+    [db, weekStart, show],
+  );
+
+  const value = useMemo<CatalogContextValue>(() => {
+    const prices = { ingredients, overrides };
+    return {
+      status,
+      reload: () => {
+        setStatus('loading');
+        setAttempt((n) => n + 1);
+      },
+      ingredients,
+      recipes,
+      findRecipe: (id) => recipes.find((r) => r.id === id) ?? ideas.find((r) => r.id === id),
+      inLibrary: (id) => recipes.some((r) => r.id === id),
+      saveRecipe: async (recipe) => {
+        await saveRecipe(db, recipe);
+        setRecipes((prev) => (prev.some((r) => r.id === recipe.id) ? prev.map((r) => (r.id === recipe.id ? recipe : r)) : [recipe, ...prev]));
+      },
+      showIdeas: setIdeas,
+      store,
+      prices,
+      setLinePrice: (id, linePrice, packs, scope) => persistOverrides(withLinePrice(overrides, id, store, linePrice, packs, scope)),
+      resetPrice: (id) => persistOverrides(withoutOverride(overrides, id, store)),
+      setOverrides: persistOverrides,
+      recipeCost: (recipe) => recipeCost(recipe, prices, store),
+      portionCost: (recipe) => portionCost(recipe, prices, store),
+    };
+  }, [status, ingredients, recipes, ideas, overrides, store, db, persistOverrides]);
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>;
 }

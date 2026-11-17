@@ -9,12 +9,12 @@ import Animated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../ThemeProvider';
-import { useSettings } from '../features/onboarding/SettingsProvider';
-import { DEFAULT_ANSWERS, OnboardingAnswers } from '../features/onboarding/settings';
+import { useSettings } from '../features/settings/SettingsProvider';
+import { DEFAULT_ANSWERS, OnboardingAnswers } from '../features/settings/settings';
 import { WelcomePage } from '../components/onboarding/WelcomePage';
 import { BudgetPage } from '../components/onboarding/BudgetPage';
 import { StoresPage } from '../components/onboarding/StoresPage';
-import { useReduceMotion } from '../components/ui';
+import { useReduceMotion } from '../components/ui/motion';
 
 const PAGES = 3;
 const SWIPE_START = 12; // points avant que le glissement ne démarre
@@ -66,12 +66,12 @@ export default function OnboardingScreen() {
 
   const handleSkip = async () => {
     await skip();
-    router.replace('/(tabs)');
+    router.replace('/semaine');
   };
 
   const handleFinish = async () => {
     await finish(answers);
-    router.replace('/(tabs)');
+    router.replace('/semaine');
   };
 
   const animatedStyle = useAnimatedStyle(() => {
@@ -104,7 +104,6 @@ export default function OnboardingScreen() {
                 onChange={setAnswers}
                 onGoTo={goTo}
                 onFinish={handleFinish}
-                onSkip={handleSkip}
               />
             </View>
           </Animated.View>

@@ -1,23 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  Easing,
-  cancelAnimation,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
-import { MaterialCommunityIcons, MaterialIcons } from '@expo/vector-icons';
+import Animated from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTheme } from '../../ThemeProvider';
-import { INGREDIENTS, STORES, euro, euroSpoken, recipeQty } from '../../data';
+import { STORES } from '../../data/model';
+import { euro, euroSpoken, recipeQty } from '../../features/format';
 import { useCatalog } from '../../features/catalog/CatalogProvider';
-import { Button, IconButton, StateView, Tag, entering, useReduceMotion } from '../../components/ui';
-import { ExpressiveShape } from '../../components/ExpressiveShape';
+import { Button } from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { ExpressiveShape } from '../../components/ui/ExpressiveShape';
+import { IconButton } from '../../components/ui/IconButton';
+import { Tag } from '../../components/ui/Tag';
+import { entering, useReduceMotion } from '../../components/ui/motion';
 import { usePlanning } from '../../features/planning/planningStore';
-import { DAYS, dayIndex, dayTitle, startOfWeek } from '../../features/planning/week';
+import { DAYS, dayIndex, dayTitle, findMeal, fromWeekKey } from '../../features/planning/week';
+import { TITLE_SCALE } from '../../components/ui/TopAppBar';
 
 const HERO_HEIGHT = 216;
 const FLOWER = 200;
@@ -25,37 +23,14 @@ const COOKIE = 80;
 const STEP_BADGE = 32;
 const LINE_MIN_HEIGHT = 44;
 const HAIRLINE_GAP = 2;
-// Tour complet de la fleur décorative : rotation continue, ornementale, comme dans la maquette.
-const SPIN_MS = 40000;
-
-// Fleur de l'en-tête : tourne lentement, reste fixe si « Réduire les animations » est activé.
-function SpinningFlower({ color }: { color: string }) {
-  const reduced = useReduceMotion();
-  const rotation = useSharedValue(0);
-  useEffect(() => {
-    if (reduced) {
-      cancelAnimation(rotation);
-      rotation.value = 0;
-    } else {
-      rotation.value = withRepeat(withTiming(360, { duration: SPIN_MS, easing: Easing.linear }), -1, false);
-    }
-  }, [reduced, rotation]);
-  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${rotation.value}deg` }] }));
-  return (
-    <Animated.View style={[styles.flower, style]}>
-      <ExpressiveShape name="flower" size={FLOWER} color={color} />
-    </Animated.View>
-  );
-}
-
 export default function RecipeDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reduced = useReduceMotion();
   const { colors, type, shape, spacing } = useTheme();
-  const { plan, slots, assignRecipe } = usePlanning();
-  const { findRecipe, inLibrary, addRecipe, store, recipeCost, portionCost } = useCatalog();
+  const { plan, slots, assign, weekStart } = usePlanning();
+  const { findRecipe, inLibrary, saveRecipe, ingredients, store, recipeCost, portionCost } = useCatalog();
   const recipe = findRecipe(id);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -69,10 +44,10 @@ export default function RecipeDetailScreen() {
     if (!recipe) return;
     const today = new Date();
     for (let i = dayIndex(today); i < DAYS.length; i++) {
-      const free = slots.find((slot) => !plan.meals.find((m) => m.day === DAYS[i].id && m.slot === slot)?.recipeId);
+      const free = slots.find((slot) => !findMeal(plan, i, slot)?.recipeId);
       if (free) {
-        assignRecipe(DAYS[i].id, free, recipe.id);
-        say(`Ajouté au planning : ${dayTitle(startOfWeek(today), i)}, ${free}`);
+        assign(i, free, recipe.id);
+        say(`Ajouté au planning : ${dayTitle(fromWeekKey(weekStart), i)}, ${free}`);
         return;
       }
     }
@@ -81,14 +56,14 @@ export default function RecipeDetailScreen() {
 
   const handleImport = () => {
     if (!recipe) return;
-    addRecipe(recipe);
+    saveRecipe({ ...recipe, source: 'decouvrir' });
     say(`${recipe.name} ajouté à tes recettes`);
   };
 
   if (!recipe) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
-        <StateView tone="error" title="Recette introuvable" text="Elle a peut-être été supprimée." action="Retour aux recettes" onAction={() => router.back()} />
+        <EmptyState tone="error" title="Recette introuvable" text="Elle a peut-être été supprimée." action={{ label: 'Retour aux recettes', icon: 'arrow-back', onPress: () => router.back() }} />
       </SafeAreaView>
     );
   }
@@ -113,7 +88,9 @@ export default function RecipeDetailScreen() {
           ]}
         >
           <View style={[styles.decor, { top: insets.top + spacing[5] }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <SpinningFlower color={colors.tertiary} />
+            <View style={styles.flower}>
+              <ExpressiveShape name="flower" size={FLOWER} tone="strong" spin={40} />
+            </View>
           </View>
           <View style={styles.cookie} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <ExpressiveShape name="cookie" size={COOKIE} color={colors.warningContainer} />
@@ -122,7 +99,7 @@ export default function RecipeDetailScreen() {
             <IconButton icon="arrow-back" label="Retour" variant="tonal" onPress={() => router.back()} />
           </View>
           <View style={[styles.heroTitle, { left: spacing[6], bottom: spacing[5], gap: spacing[2] }]}>
-            <Text accessibilityRole="header" style={[type.headlineLarge, { color: colors.onTertiaryContainer }]}>{recipe.name}</Text>
+            <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineLarge, { color: colors.onTertiaryContainer }]}>{recipe.name}</Text>
             <View style={[styles.wrap, { gap: spacing[1] }]}>{recipe.tags.map((t) => <Tag key={t} label={t} />)}</View>
           </View>
         </View>
@@ -146,9 +123,9 @@ export default function RecipeDetailScreen() {
 
           <View style={[styles.lines, { gap: HAIRLINE_GAP, borderRadius: shape.lg }]}>
             {recipe.ingredients.map((item) => {
-              const ing = INGREDIENTS[item.id];
+              const ing = ingredients[item.id];
               const name = ing.recipeName ?? ing.name;
-              const qty = recipeQty(item);
+              const qty = recipeQty(ing, item.qty);
               return (
                 <View
                   key={item.id}
@@ -195,7 +172,7 @@ export default function RecipeDetailScreen() {
             hint="Ajoute cette recette au prochain créneau libre de ta semaine"
             size="m"
             block
-            icon={<MaterialCommunityIcons name="calendar-plus" size={24} color={colors.onPrimary} />}
+            icon="edit-calendar"
             onPress={handleAddToPlan}
           />
         ) : (
@@ -203,7 +180,7 @@ export default function RecipeDetailScreen() {
             label="Importer dans mes recettes"
             size="m"
             block
-            icon={<MaterialIcons name="download" size={24} color={colors.onPrimary} />}
+            icon="download"
             onPress={handleImport}
           />
         )}

@@ -1,12 +1,16 @@
 import React, { useEffect, useRef } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
-import { BUDGET, OnboardingAnswers, PREFERENCES, Preference, Slot, stepBudget } from '../../features/onboarding/settings';
-import { Button, Chip, IconButton, useReduceMotion } from '../ui';
-import { ButtonGroup } from './ButtonGroup';
-import { PageDots } from './PageDots';
+import { BUDGET, OnboardingAnswers, PREFERENCES, Preference, stepBudget } from '../../features/settings/settings';
+import { Slot } from '../../data/model';
+import { Button } from '../ui/Button';
+import { ButtonGroup } from '../ui/ButtonGroup';
+import { Chip } from '../ui/Chip';
+import { IconButton } from '../ui/IconButton';
+import { PageDots } from '../ui/PageDots';
+import { useReduceMotion } from '../ui/motion';
+import { TITLE_SCALE } from '../ui/TopAppBar';
 
 // Montant en Fraunces 57/64 (display-large M3) : pas de token à cette taille dans theme.ts.
 const FIGURE = { fontSize: 57, lineHeight: 64 };
@@ -69,7 +73,7 @@ export function BudgetPage({ index, answers, onChange, onGoTo, onSkip }: Props) 
 
       <View style={{ gap: spacing[2] }}>
         <Text style={[type.labelMedium, styles.eyebrow, { color: colors.onSurfaceVariant }]}>Étape 2 sur 3</Text>
-        <Text accessibilityRole="header" style={[type.headlineLarge, { color: colors.onSurface }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineLarge, { color: colors.onSurface }]}>
           Combien veux-tu dépenser par semaine ?
         </Text>
         <Text style={[type.bodyLarge, { color: colors.onSurfaceVariant }]}>On te prévient quand tu t’en approches.</Text>
@@ -135,7 +139,7 @@ export function BudgetPage({ index, answers, onChange, onGoTo, onSkip }: Props) 
         <Button
           label="Continuer"
           size="m"
-          icon={<MaterialIcons name="arrow-forward" size={24} color={colors.onPrimary} />}
+          icon="arrow-forward"
           onPress={() => onGoTo(2)}
         />
       </View>

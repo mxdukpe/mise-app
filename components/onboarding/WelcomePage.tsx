@@ -1,21 +1,13 @@
 import React, { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, {
-  Easing,
-  cancelAnimation,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-import { MaterialIcons } from '@expo/vector-icons';
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../../ThemeProvider';
 import { springs } from '../../theme';
-import { Button, useReduceMotion } from '../ui';
-import { ExpressiveShape } from '../ExpressiveShape';
-import { PageDots } from './PageDots';
+import { Button } from '../ui/Button';
+import { ExpressiveShape } from '../ui/ExpressiveShape';
+import { PageDots } from '../ui/PageDots';
+import { useReduceMotion } from '../ui/motion';
+import { TITLE_SCALE } from '../ui/TopAppBar';
 
 // Illustration de la page Bienvenue, aux dimensions du prototype.
 const ART_HEIGHT = 380;
@@ -24,8 +16,8 @@ const TILE_GAP = 10;
 const FLOWER = 132;
 const COOKIE = 96;
 const DISC = 40;
-// Tour complet de la fleur décorative, rotation continue comme dans le prototype.
-const SPIN_MS = 30000;
+// Tour complet de la fleur décorative en secondes, rotation continue comme dans le prototype.
+const SPIN = 30;
 
 type Spring = (typeof springs)[keyof typeof springs];
 
@@ -52,16 +44,6 @@ function Art() {
   const flower = useEntrance(100, springs.spatialDefault, reduced);
   const cookie = useEntrance(400, springs.spatialFast, reduced);
   const disc = useEntrance(1000, springs.spatialFast, reduced);
-  const spin = useSharedValue(0);
-
-  useEffect(() => {
-    if (reduced) {
-      cancelAnimation(spin);
-      spin.value = 0;
-    } else {
-      spin.value = withRepeat(withTiming(360, { duration: SPIN_MS, easing: Easing.linear }), -1, false);
-    }
-  }, [reduced, spin]);
 
   const slabStyle = useAnimatedStyle(() =>
     reduced ? { opacity: slab.value } : { opacity: Math.min(1, slab.value), transform: [{ translateY: 12 * (1 - slab.value) }] },
@@ -77,7 +59,6 @@ function Art() {
           ],
         },
   );
-  const flowerSpin = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
   const cookieStyle = useAnimatedStyle(() =>
     reduced ? { opacity: cookie.value } : { transform: [{ translateX: 160 * (1 - cookie.value) }, { rotate: `${120 * (1 - cookie.value)}deg` }] },
   );
@@ -109,9 +90,7 @@ function Art() {
         ))}
       </Animated.View>
       <Animated.View style={[styles.flower, flowerIn]}>
-        <Animated.View style={flowerSpin}>
-          <ExpressiveShape name="flower" size={FLOWER} color={colors.tertiary} />
-        </Animated.View>
+        <ExpressiveShape name="flower" size={FLOWER} tone="strong" spin={SPIN} />
       </Animated.View>
       <Animated.View style={[styles.cookie, cookieStyle]}>
         <ExpressiveShape name="cookie" size={COOKIE} color={colors.warningContainer} />
@@ -134,7 +113,7 @@ export function WelcomePage({ index, onGoTo, onSkip }: Props) {
       <Art />
       <View style={styles.spacer} />
       <View style={{ gap: spacing[3] }}>
-        <Text accessibilityRole="header" style={[type.displaySmall, { color: colors.onSurface }]}>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.displaySmall, { color: colors.onSurface }]}>
           Planifie ta semaine en 5 minutes.
         </Text>
         <Text style={[type.bodyLarge, { color: colors.onSurfaceVariant }]}>
@@ -146,7 +125,7 @@ export function WelcomePage({ index, onGoTo, onSkip }: Props) {
         <Button
           label="Suivant"
           size="m"
-          icon={<MaterialIcons name="arrow-forward" size={24} color={colors.onPrimary} />}
+          icon="arrow-forward"
           onPress={() => onGoTo(1)}
         />
       </View>
