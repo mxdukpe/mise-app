@@ -1,69 +1,105 @@
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../ThemeProvider';
-import { useReduceMotion } from './ui/motion';
+import { springFor, useReduceMotion } from './ui/motion';
 import { DAYS } from '../features/planning/week';
 
 type Props = {
   selected: number;
   onSelect: (day: number) => void;
-  hasMeals?: (day: number) => boolean;
+  today: number; // -1 si aujourd'hui n'est pas dans la semaine affichée
+  dayNumber: (day: number) => number; // 26, 27…
+  meals: (day: number) => number; // repas planifiés ce jour-là
+  slots: number; // créneaux par jour (1 ou 2)
 };
 
-// Barre horizontale des 7 jours de la semaine avec indicateur actif animé.
-export function DaySelector({ selected, onSelect, hasMeals }: Props) {
-  const { spacing } = useTheme();
+const HEIGHT = 76;
+const DOT = 6;
+
+// Barre des 7 jours (05) : pilules avec le jour, sa date et un point par créneau, plein s'il a un repas.
+// Le jour choisi passe en tertiary ; aujourd'hui garde son surtitre tertiary quand il n'est pas choisi.
+export function DaySelector({ selected, onSelect, today, dayNumber, meals, slots }: Props) {
   return (
-    <View accessibilityRole="tablist" accessibilityLabel="Jours de la semaine" style={[styles.row, { gap: spacing[1] }]}>
+    <View accessibilityRole="tablist" accessibilityLabel="Jours de la semaine" style={styles.row}>
       {DAYS.map((d, i) => (
-        <DayChip key={d.short} day={d} selected={i === selected} hasMeal={hasMeals?.(i) ?? false} onPress={() => onSelect(i)} />
+        <DayPill
+          key={d.short}
+          day={d}
+          number={dayNumber(i)}
+          isToday={i === today}
+          selected={i === selected}
+          meals={meals(i)}
+          slots={slots}
+          onPress={() => onSelect(i)}
+        />
       ))}
     </View>
   );
 }
 
-type DayChipProps = {
+type DayPillProps = {
   day: (typeof DAYS)[number];
+  number: number;
+  isToday: boolean;
   selected: boolean;
-  hasMeal: boolean;
+  meals: number;
+  slots: number;
   onPress: () => void;
 };
 
-function DayChip({ day, selected, hasMeal, onPress }: DayChipProps) {
-  const { colors, type, shape, size, spacing, springs } = useTheme();
+function DayPill({ day, number, isToday, selected, meals, slots, onPress }: DayPillProps) {
+  const { colors, type, shape, elevation } = useTheme();
   const reduced = useReduceMotion();
-  const progress = useSharedValue(selected ? 1 : 0);
+  const p = useSharedValue(selected ? 1 : 0);
 
   useEffect(() => {
-    progress.value = withSpring(selected ? 1 : 0, reduced ? springs.effects : springs.spatialFast);
-  }, [selected, reduced, progress, springs]);
+    p.value = withSpring(selected ? 1 : 0, springFor(reduced, 'spatialFast'));
+  }, [selected, reduced, p]);
 
   const bg = useAnimatedStyle(() => ({
-    backgroundColor: progress.value > 0.5 ? colors.primary : 'transparent',
-    opacity: reduced ? progress.value * 0.5 + 0.5 : 1,
+    backgroundColor: interpolateColor(p.value, [0, 1], [colors.surfaceContainerHigh, colors.tertiary]),
+    shadowOpacity: elevation.level2.shadowOpacity * p.value,
+    transform: reduced ? [] : [{ scale: 1 + 0.04 * p.value }],
   }));
 
+  const ink = selected ? colors.onTertiary : colors.onSurface;
   return (
     <Pressable
       accessibilityRole="tab"
-      accessibilityLabel={day.long}
+      accessibilityLabel={`${isToday ? 'Aujourd’hui, ' : ''}${day.long} ${number}, ${meals} repas sur ${slots}`}
       accessibilityState={{ selected }}
-      hitSlop={{ top: 4, bottom: 4 }}
       onPress={onPress}
-      style={styles.chip}
+      style={styles.cell}
     >
-      <Animated.View style={[styles.chipInner, { minHeight: size.tapMin, paddingVertical: spacing[2], gap: spacing[1] / 2, borderRadius: shape.full }, bg]}>
-        <Text style={[type.labelLarge, { color: selected ? colors.onPrimary : colors.onSurface }]}>{day.short}</Text>
-        {hasMeal && !selected ? <View style={[styles.dot, { backgroundColor: colors.tertiary, borderRadius: shape.full }]} /> : null}
+      <Animated.View style={[styles.pill, elevation.level2, { height: HEIGHT, borderRadius: shape.full }, bg]}>
+        <Text style={[type.labelSmall, { color: isToday && !selected ? colors.tertiary : ink }]}>{day.short}</Text>
+        <Text style={[type.headlineSmall, styles.number, { color: ink }]}>{number}</Text>
+        <View style={styles.dots}>
+          {Array.from({ length: slots }, (_, j) => (
+            <View
+              key={j}
+              style={[
+                styles.dot,
+                { borderRadius: shape.full },
+                j < meals
+                  ? { backgroundColor: selected ? colors.onTertiary : colors.primary }
+                  : { borderWidth: 1.5, borderColor: selected ? colors.onTertiary : colors.outline },
+              ]}
+            />
+          ))}
+        </View>
       </Animated.View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
-  chip: { flex: 1, alignItems: 'center' },
-  chipInner: { alignItems: 'center', justifyContent: 'center', width: '100%' },
-  dot: { width: 6, height: 6 },
+  row: { flexDirection: 'row', gap: 6 },
+  cell: { flex: 1, minWidth: 0 },
+  pill: { alignItems: 'center', justifyContent: 'center', gap: 2 },
+  // Date du jour en Fraunces 20/24, comme le prototype (entre titleLarge et headlineSmall).
+  number: { fontSize: 20, lineHeight: 24 },
+  dots: { flexDirection: 'row', gap: 3 },
+  dot: { width: DOT, height: DOT },
 });

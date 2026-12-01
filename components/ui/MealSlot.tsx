@@ -17,13 +17,16 @@ type Props = {
   onAdd?: () => void;
   onOpen?: () => void;
   onToggleDone?: () => void;
+  onMore?: () => void; // appui long : feuille « Remplacer · Retirer » (05b)
+  onReplace?: () => void; // actions VoiceOver, sans passer par la feuille
+  onRemove?: () => void;
 };
 
 const CHECK = 32;
 
 // Créneau repas (mi-slot) : vide en pointillés (« Ajouter un repas »), rempli avec temps et coût par portion,
 // préparé en primaryContainer et shape.xl. La coche tourne en ressort ; un repas non coché reste un état neutre.
-export function MealSlot({ label, meal, done = false, added, onAdd, onOpen, onToggleDone }: Props) {
+export function MealSlot({ label, meal, done = false, added, onAdd, onOpen, onToggleDone, onMore, onReplace, onRemove }: Props) {
   const { colors, type, shape, size, spacing } = useTheme();
   const reduced = useReduceMotion();
   const enter = useSharedValue(added ? 0 : 1);
@@ -75,7 +78,16 @@ export function MealSlot({ label, meal, done = false, added, onAdd, onOpen, onTo
           accessibilityRole="button"
           accessibilityLabel={`${label} : ${meal.name}, ${meal.minutes} minutes, ${euroSpoken(meal.cost)} la portion${done ? ', préparé' : ''}`}
           accessibilityHint="Ouvre la fiche recette"
+          accessibilityActions={[
+            ...(onReplace ? [{ name: 'replace', label: 'Remplacer' }] : []),
+            ...(onRemove ? [{ name: 'remove', label: 'Retirer du planning' }] : []),
+          ]}
+          onAccessibilityAction={({ nativeEvent }) => {
+            if (nativeEvent.actionName === 'replace') onReplace?.();
+            if (nativeEvent.actionName === 'remove') onRemove?.();
+          }}
           onPress={onOpen}
+          onLongPress={onMore}
           style={[styles.open, { gap: 2, paddingVertical: spacing[1] }]}
         >
           <Text style={[type.labelMedium, styles.label, { color: inkVariant }]}>{label}</Text>

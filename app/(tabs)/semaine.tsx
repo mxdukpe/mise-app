@@ -1,34 +1,78 @@
-// Version de transition (lot 0) branchée sur SQLite : la mise en page fidèle à 04, 05 et 05b arrive au lot 1.
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../ThemeProvider';
 import { SAMPLE_WEEK } from '../../data/demo';
+import { Slot } from '../../data/model';
 import { useCatalog } from '../../features/catalog/CatalogProvider';
 import { usePlanning } from '../../features/planning/planningStore';
-import { LEFTOVER_MINUTES, dayIndex, dayTitle, findMeal, fromWeekKey, isLeftover, mealsOfDay, plannedMeals, sampleWeek, weekRange } from '../../features/planning/week';
+import {
+  LEFTOVER_MINUTES,
+  dayIndex,
+  dayNumber,
+  dayTitle,
+  findMeal,
+  fromWeekKey,
+  isLeftover,
+  mealsOfDay,
+  plannedMeals,
+  sampleWeek,
+  weekKey,
+  weekRange,
+  startOfWeek,
+} from '../../features/planning/week';
 import { BudgetGauge } from '../../components/ui/BudgetGauge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
 import { MealSlot } from '../../components/ui/MealSlot';
+import { useSnackbar, useSnackbarAnchor } from '../../components/ui/Snackbar';
 import { TopAppBar } from '../../components/ui/TopAppBar';
 import { DaySelector } from '../../components/DaySelector';
+import { MealChoice, MealSheet } from '../../components/sheets/MealSheet';
 import { PickRecipeSheet, SlotTarget } from '../../components/sheets/PickRecipeSheet';
 
+// Semaine (04 vide, 05 remplie) : budget, barre des jours, jour choisi et lendemain, « Générer ma liste » en bas.
+// Appui long sur un repas : feuille 05b pour le remplacer ou le retirer.
 export default function SemaineScreen() {
-  const { colors, type, shape, spacing, elevation } = useTheme();
+  const { colors, type, shape, spacing, size, elevation } = useTheme();
   const router = useRouter();
+  const { show } = useSnackbar();
   const { findRecipe, portionCost } = useCatalog();
-  const { status, reload, weekStart, plan, slots, weeklyBudget, selectedDay, setSelectedDay, togglePrepared, loadSample, isEmpty, weekCost } = usePlanning();
+  const { status, reload, weekStart, plan, slots, weeklyBudget, selectedDay, setSelectedDay, togglePrepared, loadSample, isEmpty, weekCost, remove, restore } =
+    usePlanning();
   const [pick, setPick] = useState<SlotTarget | null>(null);
+  const [mealMenu, setMealMenu] = useState<(SlotTarget & { name: string }) | null>(null);
+
+  // « Annuler » peut arriver quelques secondes après le retrait : il doit rétablir le planning d'alors, pas celui du retrait.
+  const restoreRef = useRef(restore);
+  useEffect(() => {
+    restoreRef.current = restore;
+  }, [restore]);
+
+  const ready = status === 'ready' && !isEmpty;
+  // La snackbar passe au-dessus de la barre « Générer ma liste » quand elle est affichée, comme le prototype.
+  const bottomBar = spacing[3] * 2 + size.buttonM;
+  useSnackbarAnchor(size.navBar + (ready ? bottomBar : 0));
 
   const monday = fromWeekKey(weekStart);
-  const today = dayIndex(new Date());
+  const today = weekKey(startOfWeek(new Date())) === weekStart ? dayIndex(new Date()) : -1;
   // Comme dans le prototype : le jour choisi et le lendemain.
   const shownDays = selectedDay < 6 ? [selectedDay, selectedDay + 1] : [selectedDay];
   const sampleCount = plannedMeals(sampleWeek(SAMPLE_WEEK, slots)).length;
+
+  const removeWithUndo = (day: number, slot: Slot) => {
+    const removed = remove(day, slot);
+    const recipe = removed?.recipeId ? findRecipe(removed.recipeId) : undefined;
+    if (!removed || !recipe) return;
+    show(`Repas retiré : ${recipe.name}`, { label: 'Annuler', onPress: () => restoreRef.current(removed) });
+  };
+
+  const onMealChoice = (choice: MealChoice, target: SlotTarget) => {
+    if (choice === 'replace') setPick(target);
+    else removeWithUndo(target.day, target.slot);
+  };
 
   let body: React.ReactNode;
   if (status === 'loading') {
@@ -48,23 +92,32 @@ export default function SemaineScreen() {
     );
   } else if (isEmpty) {
     body = (
-      <EmptyState
-        title="Ta semaine est vide"
-        text={`Laisse Mise proposer ${sampleCount} repas dans ton budget, ou choisis-les toi-même créneau par créneau.`}
-        action={{ label: 'Planifier pour moi', icon: 'auto-awesome', onPress: loadSample }}
-        secondary={{ label: 'Choisir moi-même', onPress: () => setPick({ day: today, slot: slots[slots.length - 1] }) }}
-      />
+      <View style={[styles.flex, styles.centerY]}>
+        <EmptyState
+          title="Ta semaine est vide"
+          text={`Laisse Mise proposer ${sampleCount} repas dans ton budget, ou choisis-les toi-même créneau par créneau.`}
+          action={{ label: 'Planifier pour moi', icon: 'auto-awesome', onPress: loadSample }}
+          secondary={{ label: 'Choisir moi-même', onPress: () => setPick({ day: selectedDay, slot: slots[slots.length - 1] }) }}
+        />
+      </View>
     );
   } else {
     body = (
-      <View style={{ gap: spacing[4] }}>
-        <DaySelector selected={selectedDay} onSelect={setSelectedDay} hasMeals={(day) => mealsOfDay(plan, day, slots) > 0} />
+      <>
+        <DaySelector
+          selected={selectedDay}
+          onSelect={setSelectedDay}
+          today={today}
+          dayNumber={(day) => dayNumber(monday, day)}
+          meals={(day) => mealsOfDay(plan, day, slots)}
+          slots={slots.length}
+        />
         {shownDays.map((day) => (
           <View key={day} style={{ gap: spacing[2] }}>
             <View style={[styles.dayHeader, { gap: spacing[2], paddingHorizontal: spacing[1] }]}>
               {day === today ? (
                 <Text style={[type.labelMedium, { color: colors.tertiary }]}>AUJOURD’HUI</Text>
-              ) : day === today + 1 ? (
+              ) : day === today + 1 && today >= 0 ? (
                 <Text style={[type.labelMedium, { color: colors.onSurfaceVariant }]}>DEMAIN</Text>
               ) : null}
               <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>
@@ -75,32 +128,31 @@ export default function SemaineScreen() {
               const meal = findMeal(plan, day, slot);
               const recipe = meal?.recipeId ? findRecipe(meal.recipeId) : undefined;
               const leftover = !!recipe && isLeftover(plan, day, slot, findRecipe);
+              const name = recipe ? recipe.name + (leftover ? ' (reste)' : '') : '';
               return (
                 <MealSlot
                   key={slot}
                   label={slot === 'midi' ? 'Midi' : 'Soir'}
-                  meal={
-                    recipe
-                      ? { name: recipe.name + (leftover ? ' (reste)' : ''), minutes: leftover ? LEFTOVER_MINUTES : recipe.time, cost: portionCost(recipe) }
-                      : undefined
-                  }
+                  meal={recipe ? { name, minutes: leftover ? LEFTOVER_MINUTES : recipe.time, cost: portionCost(recipe) } : undefined}
                   done={!!meal?.prepared}
                   onAdd={() => setPick({ day, slot })}
                   onOpen={() => recipe && router.push(`/recipe/${recipe.id}`)}
                   onToggleDone={() => togglePrepared(day, slot)}
+                  onMore={() => setMealMenu({ day, slot, name })}
+                  onReplace={() => setPick({ day, slot })}
+                  onRemove={() => removeWithUndo(day, slot)}
                 />
               );
             })}
           </View>
         ))}
-        <Button label="Générer ma liste de courses" size="m" block icon="shopping-basket" onPress={() => router.push('/courses')} />
-      </View>
+      </>
     );
   }
 
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.surface }]}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing[3], paddingBottom: spacing[8], gap: spacing[4] }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing[3], paddingBottom: spacing[4], gap: spacing[4] }}>
         <TopAppBar overline={weekRange(monday)} title="Ta semaine" />
         {status === 'ready' ? (
           <View style={[elevation.level1, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}>
@@ -113,6 +165,12 @@ export default function SemaineScreen() {
         ) : null}
         {body}
       </ScrollView>
+      {ready ? (
+        <View style={{ paddingVertical: spacing[3], paddingHorizontal: spacing[4], backgroundColor: colors.surface }}>
+          <Button label="Générer ma liste de courses" size="m" block icon="shopping-basket" onPress={() => router.navigate('/courses')} />
+        </View>
+      ) : null}
+      <MealSheet target={mealMenu} onClose={() => setMealMenu(null)} onChoice={onMealChoice} />
       <PickRecipeSheet target={pick} onClose={() => setPick(null)} onChosen={({ day }) => setSelectedDay(day)} />
     </SafeAreaView>
   );
@@ -121,6 +179,7 @@ export default function SemaineScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { alignItems: 'center' },
+  centerY: { justifyContent: 'center' },
   between: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 8 },
   dayHeader: { flexDirection: 'row', alignItems: 'baseline' },
 });
