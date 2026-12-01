@@ -22,6 +22,7 @@ import { BODY_SCALE, TITLE_SCALE, TopAppBar } from '../../../components/ui/TopAp
 import { WavyProgress } from '../../../components/ui/WavyProgress';
 import { useCountUp } from '../../../components/ui/motion';
 import { PriceSheet } from '../../../components/sheets/PriceSheet';
+import { OfflineBanner } from '../../../components/ui/OfflineBanner';
 
 export default function CoursesScreen() {
   const { colors, type, shape, spacing, elevation, size } = useTheme();
@@ -122,6 +123,7 @@ export default function CoursesScreen() {
           title="Courses"
           actions={items.length ? [{ icon: 'ios-share', label: 'Partager la liste', onPress: share }] : []}
         />
+        <OfflineBanner />
         {body}
       </ScrollView>
       <PriceSheet ingredientId={editing} onClose={() => setEditing(null)} onApplied={(id) => setFlash({ id, n: (flash?.n ?? 0) + 1 })} />

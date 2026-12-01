@@ -14,6 +14,7 @@ import { BODY_SCALE, TITLE_SCALE, TopAppBar } from '../../components/ui/TopAppBa
 import { WavyProgress } from '../../components/ui/WavyProgress';
 import { useReduceMotion } from '../../components/ui/motion';
 import { WeekChart } from '../../components/WeekChart';
+import { OfflineBanner } from '../../components/ui/OfflineBanner';
 
 const SUN = 150;
 const MEAL_BLOCK = 12;
@@ -47,6 +48,7 @@ export default function BilanScreen() {
     return (
       <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
         <TopAppBar title="Bilan" subtitle={`Semaine du ${weekRange(monday)}`} />
+        <OfflineBanner style={{ marginHorizontal: spacing[4] }} />
         <View style={styles.emptyWrap}>
           <EmptyState
             title="Pas encore de bilan"
@@ -61,6 +63,7 @@ export default function BilanScreen() {
   return (
     <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
       <TopAppBar title="Bilan" subtitle={`Semaine du ${weekRange(monday)}`} />
+      <OfflineBanner style={{ marginHorizontal: spacing[4] }} />
 
       <ScrollView contentContainerStyle={[styles.scroll, { padding: spacing[4], gap: spacing[4], paddingBottom: spacing[8] }]}>
         <View

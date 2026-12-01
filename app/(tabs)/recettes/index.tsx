@@ -13,6 +13,7 @@ import { LoadingIndicator } from '../../../components/ui/LoadingIndicator';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { useSnackbarAnchor } from '../../../components/ui/Snackbar';
 import { TopAppBar } from '../../../components/ui/TopAppBar';
+import { OfflineBanner } from '../../../components/ui/OfflineBanner';
 
 const FILTERS: { id: string; label: string }[] = [
   { id: 'toutes', label: 'Toutes' },
@@ -54,6 +55,7 @@ export default function RecipesScreen() {
         subtitle={hasList ? `${shown.length} recettes${mine ? ` · ${mine} à toi` : ''}` : undefined}
         actions={[{ icon: 'travel-explore', label: 'Découvrir des recettes', onPress: () => router.push('/recettes/decouvrir') }]}
       />
+        <OfflineBanner />
 
       <SearchBar value={query} onChangeText={setQuery} placeholder="Pois chiches, pâtes, 15 min…" label="Rechercher une recette" />
       <ScrollView

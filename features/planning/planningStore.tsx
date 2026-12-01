@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
 import { IngredientId, Slot, WeekSummary } from '../../data/model';
 import { SAMPLE_WEEK } from '../../data/demo';
@@ -28,6 +28,7 @@ import {
 type PlanningContextValue = {
   status: LoadStatus;
   reload: () => void;
+  refresh: () => void; // relit la base sans écran de chargement (après une synchro)
   weekStart: string; // lundi de la semaine en cours, « 2026-11-09 »
   plan: WeekPlan;
   slots: Slot[]; // créneaux choisis dans les réglages
@@ -64,6 +65,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
   const [checked, setChecked] = useState<Record<IngredientId, boolean>>({});
   const [history, setHistory] = useState<WeekSummary[]>([]);
   const [selectedDay, setSelectedDay] = useState(() => dayIndex(new Date()));
+  const loadedOnce = useRef(false);
   const slots = settings?.slots ?? DEFAULT_ANSWERS.slots;
   const weeklyBudget = settings?.weeklyBudget ?? DEFAULT_ANSWERS.weeklyBudget;
   const { status: catalogStatus, findRecipe, portionCost, prices, store } = catalog;
@@ -82,7 +84,9 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
       setPlan(p);
       setChecked(c);
       setHistory(h);
-      setSelectedDay(dayIndex(new Date()));
+      // Le jour choisi revient à aujourd'hui au premier chargement seulement, pas après une synchro.
+      if (!loadedOnce.current) setSelectedDay(dayIndex(new Date()));
+      loadedOnce.current = true;
       setStatus('ready');
     })().catch(() => active && setStatus('error'));
     return () => {
@@ -111,6 +115,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
         setAttempt((n) => n + 1);
         if (catalogStatus === 'error') catalog.reload();
       },
+      refresh: () => setAttempt((n) => n + 1),
       weekStart,
       plan,
       slots,

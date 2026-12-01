@@ -1,5 +1,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { seedDemo } from './seed';
+import { SYNC_TABLES } from '../features/sync/tables';
+
+// Date des lignes jamais modifiées sur ce téléphone (données de démarrage) : toute version en ligne est plus récente.
+export const EPOCH = '1970-01-01T00:00:00.000Z';
+// Maintenant, au format ISO de JavaScript (toISOString), pour comparer avec les dates de Supabase.
+const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 
 export const DATABASE_NAME = 'mise.db';
 
@@ -91,6 +97,36 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
       );
     `);
     await seedDemo(db, new Date());
+  },
+  // 2 : synchro avec Supabase. Chaque table suit ses changements (updated_at, dirty) par des déclencheurs ; une
+  // suppression laisse une trace dans sync_tombstone, pour être envoyée. Quand la synchro écrit elle-même (ou à la
+  // déconnexion), une ligne dans sync_flag coupe les déclencheurs. Les lignes déjà là sont datées de 1970 et à
+  // envoyer : si le compte a des données plus récentes en ligne, elles gagnent.
+  async (db) => {
+    let sql = `
+      CREATE TABLE sync_flag (on_ INTEGER);
+      CREATE TABLE sync_tombstone (tbl TEXT NOT NULL, pk TEXT NOT NULL, deleted_at TEXT NOT NULL, PRIMARY KEY (tbl, pk));
+      CREATE TABLE sync_state (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+    `;
+    for (const t of SYNC_TABLES) {
+      const pkNew = `json_array(${t.pk.map((c) => `NEW.${c}`).join(', ')})`;
+      const pkOld = `json_array(${t.pk.map((c) => `OLD.${c}`).join(', ')})`;
+      sql += `
+        ALTER TABLE ${t.name} ADD COLUMN updated_at TEXT NOT NULL DEFAULT '${EPOCH}';
+        ALTER TABLE ${t.name} ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1;
+        CREATE TRIGGER ${t.name}_sync_insert AFTER INSERT ON ${t.name} WHEN NOT EXISTS (SELECT 1 FROM sync_flag) BEGIN
+          UPDATE ${t.name} SET dirty = 1, updated_at = ${NOW} WHERE rowid = NEW.rowid;
+          DELETE FROM sync_tombstone WHERE tbl = '${t.name}' AND pk = ${pkNew};
+        END;
+        CREATE TRIGGER ${t.name}_sync_update AFTER UPDATE ON ${t.name} WHEN NOT EXISTS (SELECT 1 FROM sync_flag) BEGIN
+          UPDATE ${t.name} SET dirty = 1, updated_at = ${NOW} WHERE rowid = NEW.rowid;
+        END;
+        CREATE TRIGGER ${t.name}_sync_delete AFTER DELETE ON ${t.name} WHEN NOT EXISTS (SELECT 1 FROM sync_flag) BEGIN
+          INSERT OR REPLACE INTO sync_tombstone (tbl, pk, deleted_at) VALUES ('${t.name}', ${pkOld}, ${NOW});
+        END;
+      `;
+    }
+    await db.execAsync(sql);
   },
 ];
 

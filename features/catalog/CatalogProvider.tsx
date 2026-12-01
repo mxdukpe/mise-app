@@ -11,6 +11,7 @@ import { portionCost, recipeCost } from '../recipes/cost';
 type CatalogContextValue = {
   status: LoadStatus;
   reload: () => void;
+  refresh: () => void; // relit la base sans écran de chargement (après une synchro)
   ingredients: Record<IngredientId, Ingredient>;
   recipes: Recipe[]; // carnet : recettes de démarrage, créées et importées
   findRecipe: (id: string) => Recipe | undefined; // carnet, ou idée de Découvrir déjà affichée
@@ -76,6 +77,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         setStatus('loading');
         setAttempt((n) => n + 1);
       },
+      refresh: () => setAttempt((n) => n + 1),
       ingredients,
       recipes,
       findRecipe: (id) => recipes.find((r) => r.id === id) ?? ideas.find((r) => r.id === id),

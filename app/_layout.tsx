@@ -20,6 +20,7 @@ import { PlanningProvider } from '../features/planning/planningStore';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SnackbarProvider } from '../components/ui/Snackbar';
 import { AuthProvider, useAuth } from '../features/auth/AuthProvider';
+import { SyncProvider } from '../features/sync/SyncProvider';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -84,7 +85,9 @@ function App({ signedIn }: { signedIn: boolean }) {
         ) : (
           <CatalogProvider>
             <PlanningProvider>
-              <AppStack signedIn={signedIn} onboarded={!!settings?.onboardingDone} />
+              <SyncProvider>
+                <AppStack signedIn={signedIn} onboarded={!!settings?.onboardingDone} />
+              </SyncProvider>
             </PlanningProvider>
           </CatalogProvider>
         )}

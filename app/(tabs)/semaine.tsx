@@ -32,6 +32,7 @@ import { BODY_SCALE, TopAppBar } from '../../components/ui/TopAppBar';
 import { DaySelector } from '../../components/DaySelector';
 import { MealChoice, MealSheet } from '../../components/sheets/MealSheet';
 import { PickRecipeSheet, SlotTarget } from '../../components/sheets/PickRecipeSheet';
+import { OfflineBanner } from '../../components/ui/OfflineBanner';
 
 // Semaine (04 vide, 05 remplie) : budget, barre des jours, jour choisi et lendemain, « Générer ma liste » en bas.
 // Appui long sur un repas : feuille 05b pour le remplacer ou le retirer.
@@ -158,6 +159,7 @@ export default function SemaineScreen() {
           title="Ta semaine"
           actions={[{ icon: 'tune', label: 'Réglages', onPress: () => router.push('/reglages') }]}
         />
+        <OfflineBanner />
         {status === 'ready' ? (
           <View style={[elevation.level1, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}>
             <View style={styles.between}>

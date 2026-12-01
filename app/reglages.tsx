@@ -7,6 +7,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../ThemeProvider';
 import { STORES, StoreId } from '../data/model';
 import { resetLocalData } from '../db/reset';
+import { push } from '../features/sync/sync';
 import { useAuth } from '../features/auth/AuthProvider';
 import { useCatalog } from '../features/catalog/CatalogProvider';
 import { euro, listQty } from '../features/format';
@@ -55,7 +56,7 @@ export default function ReglagesScreen() {
   const { ingredients, recipes, prices, setOverrides } = useCatalog();
   const { plan, weekStart } = usePlanning();
   const db = useSQLiteContext();
-  const { email, signOut, deleteAccount } = useAuth();
+  const { email, session, signOut, deleteAccount } = useAuth();
   const [busy, setBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetKind>(null);
@@ -93,6 +94,11 @@ export default function ReglagesScreen() {
 
   // Se déconnecter ou supprimer son compte vide les données du téléphone ; l'app repart sur l'écran Connexion.
   const clearLocal = () => resetLocalData(db);
+  // Avant de se déconnecter : envoyer ce qui n'est pas encore parti, sinon ce serait perdu avec le téléphone vidé.
+  const saveThenClear = async () => {
+    if (session) await push(db, session.user.id).catch(() => {});
+    await resetLocalData(db);
+  };
   const confirmDelete = async () => {
     setBusy(true);
     setDeleteError(null);
@@ -170,7 +176,7 @@ export default function ReglagesScreen() {
             </Text>
           ) : null}
           <ListGroup>
-            <SettingRow icon="logout" label="Se déconnecter" onPress={() => signOut(clearLocal)} />
+            <SettingRow icon="logout" label="Se déconnecter" onPress={() => signOut(saveThenClear)} />
             <SettingRow
               icon="delete-forever"
               label="Supprimer mon compte"

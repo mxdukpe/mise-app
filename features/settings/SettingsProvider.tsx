@@ -12,6 +12,7 @@ type SettingsContextValue = {
   skip: () => Promise<void>;
   update: (change: (s: Settings) => Settings) => void;
   reload: () => void;
+  refresh: () => void; // relit la base sans écran de chargement (après une synchro)
 };
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -60,6 +61,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
         setStatus('loading');
         setAttempt((n) => n + 1);
       },
+      refresh: () => setAttempt((n) => n + 1),
     }),
     [status, settings, store, update],
   );
