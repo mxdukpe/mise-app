@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -15,11 +15,12 @@ import { Tag } from '../../components/ui/Tag';
 import { entering, useReduceMotion } from '../../components/ui/motion';
 import { usePlanning } from '../../features/planning/planningStore';
 import { DAYS, dayIndex, dayTitle, findMeal, fromWeekKey } from '../../features/planning/week';
-import { TITLE_SCALE } from '../../components/ui/TopAppBar';
+import { BODY_SCALE, TITLE_SCALE } from '../../components/ui/TopAppBar';
 
 const HERO_HEIGHT = 216;
 const FLOWER = 200;
 const COOKIE = 80;
+const HERO_BAR = 48; // bouton Retour du héros (size.tapMin)
 const STEP_BADGE = 32;
 const LINE_MIN_HEIGHT = 44;
 const HAIRLINE_GAP = 2;
@@ -29,6 +30,8 @@ export default function RecipeDetailScreen() {
   const insets = useSafeAreaInsets();
   const reduced = useReduceMotion();
   const { colors, type, shape, spacing } = useTheme();
+  // En très grande taille de texte : statistiques l'une sous l'autre.
+  const stacked = useWindowDimensions().fontScale >= 1.5;
   const { plan, slots, assign, weekStart } = usePlanning();
   const { findRecipe, inLibrary, saveRecipe, ingredients, store, recipeCost, portionCost } = useCatalog();
   const recipe = findRecipe(id);
@@ -80,7 +83,8 @@ export default function RecipeDetailScreen() {
           style={[
             styles.hero,
             {
-              height: HERO_HEIGHT + insets.top,
+              minHeight: HERO_HEIGHT + insets.top,
+              paddingTop: insets.top + spacing[2] + HERO_BAR,
               backgroundColor: colors.tertiaryContainer,
               borderBottomLeftRadius: shape.xxl,
               borderBottomRightRadius: shape.xxl,
@@ -98,22 +102,22 @@ export default function RecipeDetailScreen() {
           <View style={[styles.heroBar, { top: insets.top + spacing[2], left: spacing[3], right: spacing[3] }]}>
             <IconButton icon="arrow-back" label="Retour" variant="tonal" onPress={() => router.back()} />
           </View>
-          <View style={[styles.heroTitle, { left: spacing[6], bottom: spacing[5], gap: spacing[2] }]}>
+          <View style={[styles.heroTitle, { marginLeft: spacing[6], marginBottom: spacing[5], gap: spacing[2] }]}>
             <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineLarge, { color: colors.onTertiaryContainer }]}>{recipe.name}</Text>
             <View style={[styles.wrap, { gap: spacing[1] }]}>{recipe.tags.map((t) => <Tag key={t} label={t} />)}</View>
           </View>
         </View>
 
         <Animated.View entering={entering(1, reduced)} style={{ padding: spacing[4], gap: spacing[4] }}>
-          <View style={[styles.inline, { gap: spacing[2] }]}>
-            <Stat value={`${recipe.time} min`} label="préparation" spoken={`${recipe.time} minutes de préparation`} />
-            <Stat value={String(recipe.servings)} label="portions" spoken={`${recipe.servings} portions`} />
-            <Stat value={euro(perPortion)} label="par portion" spoken={`${euroSpoken(perPortion)} par portion`} />
+          <View style={[!stacked && styles.inline, { gap: spacing[2] }]}>
+            <Stat value={`${recipe.time} min`} label="préparation" spoken={`${recipe.time} minutes de préparation`} stacked={stacked} />
+            <Stat value={String(recipe.servings)} label="portions" spoken={`${recipe.servings} portions`} stacked={stacked} />
+            <Stat value={euro(perPortion)} label="par portion" spoken={`${euroSpoken(perPortion)} par portion`} stacked={stacked} />
           </View>
 
-          <View style={[styles.between, styles.baseline]}>
-            <Text accessibilityRole="header" style={[type.titleLarge, { color: colors.onSurface }]}>Ingrédients</Text>
-            <Text
+          <View style={[styles.between, styles.baseline, styles.wrapRow]}>
+            <Text maxFontSizeMultiplier={BODY_SCALE} accessibilityRole="header" style={[type.titleLarge, { color: colors.onSurface }]}>Ingrédients</Text>
+            <Text maxFontSizeMultiplier={BODY_SCALE}
               style={[type.bodyMedium, styles.num, { color: colors.onSurfaceVariant }]}
               accessibilityLabel={`Pour ${recipe.servings} portions, ${euroSpoken(total)} chez ${storeName}`}
             >
@@ -131,22 +135,22 @@ export default function RecipeDetailScreen() {
                   key={item.id}
                   accessible
                   accessibilityLabel={`${name}, ${qty}`}
-                  style={[styles.between, { minHeight: LINE_MIN_HEIGHT, paddingHorizontal: spacing[4], gap: spacing[3], backgroundColor: colors.surfaceContainerLowest }]}
+                  style={[styles.between, styles.wrapRow, { minHeight: LINE_MIN_HEIGHT, paddingVertical: spacing[2], paddingHorizontal: spacing[4], gap: spacing[3], backgroundColor: colors.surfaceContainerLowest }]}
                 >
-                  <Text style={[type.bodyLarge, { color: colors.onSurface }]}>{name}</Text>
-                  <Text style={[type.bodyMedium, styles.num, { color: colors.onSurfaceVariant }]}>{qty}</Text>
+                  <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, { color: colors.onSurface }]}>{name}</Text>
+                  <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, styles.num, { color: colors.onSurfaceVariant }]}>{qty}</Text>
                 </View>
               );
             })}
           </View>
 
-          <Text accessibilityRole="header" style={[type.titleLarge, { color: colors.onSurface }]}>Étapes</Text>
+          <Text maxFontSizeMultiplier={BODY_SCALE} accessibilityRole="header" style={[type.titleLarge, { color: colors.onSurface }]}>Étapes</Text>
           {recipe.steps.map((s, i) => (
             <View key={i} style={[styles.row, { gap: spacing[3] }]} accessible accessibilityLabel={`Étape ${i + 1} : ${s}`}>
               <View style={[styles.stepBadge, { borderRadius: shape.full, backgroundColor: colors.primaryContainer }]}>
-                <Text style={[type.labelLarge, { color: colors.onPrimaryContainer, fontFamily: type.titleMedium.fontFamily }]}>{i + 1}</Text>
+                <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelLarge, { color: colors.onPrimaryContainer, fontFamily: type.titleMedium.fontFamily }]}>{i + 1}</Text>
               </View>
-              <Text style={[type.bodyLarge, styles.stepText, { color: colors.onSurface }]}>{s}</Text>
+              <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, styles.stepText, { color: colors.onSurface }]}>{s}</Text>
             </View>
           ))}
         </Animated.View>
@@ -162,7 +166,7 @@ export default function RecipeDetailScreen() {
         }}
       >
         {message ? (
-          <Animated.Text entering={entering(0, true)} accessibilityLiveRegion="polite" style={[type.labelLarge, { color: colors.primary, textAlign: 'center' }]}>
+          <Animated.Text maxFontSizeMultiplier={BODY_SCALE} entering={entering(0, true)} accessibilityLiveRegion="polite" style={[type.labelLarge, { color: colors.primary, textAlign: 'center' }]}>
             {message}
           </Animated.Text>
         ) : null}
@@ -189,33 +193,35 @@ export default function RecipeDetailScreen() {
   );
 }
 
-function Stat({ value, label, spoken }: { value: string; label: string; spoken: string }) {
+function Stat({ value, label, spoken, stacked }: { value: string; label: string; spoken: string; stacked: boolean }) {
   const { colors, type, shape, spacing } = useTheme();
   return (
     <View
       accessible
       accessibilityLabel={spoken}
-      style={[styles.stat, { borderRadius: shape.lgPlus, paddingVertical: spacing[3], paddingHorizontal: spacing[2], backgroundColor: colors.surfaceContainerLow }]}
+      style={[!stacked && styles.stat, styles.statBox, { borderRadius: shape.lgPlus, paddingVertical: spacing[3], paddingHorizontal: spacing[2], backgroundColor: colors.surfaceContainerLow }]}
     >
-      <Text style={[type.headlineSmall, styles.num, { color: colors.onSurface }]}>{value}</Text>
-      <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.headlineSmall, styles.num, { color: colors.onSurface }]}>{value}</Text>
+      <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>{label}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { overflow: 'hidden' },
+  hero: { overflow: 'hidden', justifyContent: 'flex-end' },
   decor: { position: 'absolute', right: -56 },
   flower: { width: FLOWER, height: FLOWER },
   cookie: { position: 'absolute', left: 170, bottom: -34 },
   heroBar: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },
-  heroTitle: { position: 'absolute', right: 150 },
+  heroTitle: { marginRight: 150 },
   row: { flexDirection: 'row' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
+  wrapRow: { flexWrap: 'wrap', columnGap: 12 },
   inline: { flexDirection: 'row', alignItems: 'center' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   baseline: { alignItems: 'baseline' },
-  stat: { flex: 1, alignItems: 'center' },
+  stat: { flex: 1 },
+  statBox: { alignItems: 'center' },
   num: { fontVariant: ['tabular-nums'] },
   lines: { overflow: 'hidden' },
   stepBadge: { width: STEP_BADGE, height: STEP_BADGE, alignItems: 'center', justifyContent: 'center' },

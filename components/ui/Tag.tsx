@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
 import { IconName } from './motion';
+import { CONTROL_SCALE } from './TopAppBar';
 
 export type TagTone = 'neutral' | 'primary' | 'tertiary' | 'warning';
 
@@ -40,7 +41,7 @@ export function Tag({ label, tone, large, icon }: Props) {
       ]}
     >
       {icon ? <MaterialIcons name={icon} size={16} color={fg} /> : null}
-      <Text style={[large ? type.labelLarge : type.labelMedium, styles.text, { color: fg }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={CONTROL_SCALE} style={[large ? type.labelLarge : type.labelMedium, styles.text, { color: fg }]}>{label}</Text>
     </View>
   );
 }

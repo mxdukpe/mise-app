@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../ThemeProvider';
 import { useReduceMotion } from './ui/motion';
+import { COMPACT_SCALE } from './ui/TopAppBar';
 
 export type WeekDataPoint = {
   label: string;
@@ -55,7 +56,7 @@ function BarItem({ item, index }: { item: WeekDataPoint; index: number }) {
 
   return (
     <View style={[styles.barCol, { gap: spacing[1] }]}>
-      <Text style={[type.labelLarge, { color: colors.onSurface, fontVariant: ['tabular-nums'] }]}>
+      <Text maxFontSizeMultiplier={COMPACT_SCALE} style={[type.labelLarge, { color: colors.onSurface, fontVariant: ['tabular-nums'] }]}>
         {item.value}
       </Text>
       <View style={styles.barTrack}>
@@ -73,7 +74,7 @@ function BarItem({ item, index }: { item: WeekDataPoint; index: number }) {
           ]}
         />
       </View>
-      <Text style={[type.labelSmall, { color: colors.onSurfaceVariant }]}>{item.label}</Text>
+      <Text maxFontSizeMultiplier={COMPACT_SCALE} style={[type.labelSmall, { color: colors.onSurfaceVariant }]}>{item.label}</Text>
     </View>
   );
 }

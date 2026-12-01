@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -22,6 +22,8 @@ const MEAL_GAP = 4;
 // Bilan de la semaine en cours, calculé à partir du planning. L'historique arrivera avec SQLite (phases 1 et 4).
 export default function BilanScreen() {
   const { colors, type, shape, spacing, elevation, springs, size } = useTheme();
+  // En très grande taille de texte, Série et Budget passent l'un sous l'autre, en pleine largeur.
+  const stacked = useWindowDimensions().fontScale >= 1.5;
   // La snackbar s'affiche au-dessus de la barre de navigation, comme dans le prototype.
   useSnackbarAnchor(size.navBar);
   const router = useRouter();
@@ -89,11 +91,11 @@ export default function BilanScreen() {
           </View>
         </View>
 
-        <View style={[styles.twoCols, { gap: spacing[2] }]}>
+        <View style={[!stacked && styles.twoCols, { gap: spacing[2] }]}>
           <View
             accessible
             accessibilityLabel={`Série : ${streak} ${streak > 1 ? 'jours' : 'jour'} d’affilée à suivre ton plan`}
-            style={[styles.col, { backgroundColor: colors.tertiaryContainer, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}
+            style={[!stacked && styles.col, { backgroundColor: colors.tertiaryContainer, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}
           >
             <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, { color: colors.onTertiaryContainer, textTransform: 'uppercase' }]}>Série</Text>
             <Text maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineMedium, { color: colors.onTertiaryContainer }]}>
@@ -102,7 +104,7 @@ export default function BilanScreen() {
             <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onTertiaryContainer }]}>d’affilée à suivre ton plan</Text>
           </View>
 
-          <View style={[styles.col, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}>
+          <View style={[!stacked && styles.col, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}>
             <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, { color: colors.onSurfaceVariant, textTransform: 'uppercase' }]}>Budget</Text>
             <Text maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineMedium, { color: colors.onSurface, fontVariant: ['tabular-nums'] }]}>{euro(weekCost)}</Text>
             <WavyProgress value={weekCost / weeklyBudget} tone={weekCost > weeklyBudget ? 'error' : weekCost >= 0.85 * weeklyBudget ? 'warning' : 'primary'} label="Budget utilisé" />
