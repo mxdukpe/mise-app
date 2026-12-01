@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } 
 import { useTheme } from '../../ThemeProvider';
 import { springs } from '../../theme';
 import { useReduceMotion } from './motion';
+import { IconButton } from './IconButton';
 
 type Props = {
   label: string;
@@ -20,7 +21,7 @@ type Props = {
   autoFocus?: boolean;
   onSubmitEditing?: () => void;
   // Connexion : mot de passe masqué, remplissage par le trousseau iOS, pas de majuscule automatique.
-  secureTextEntry?: boolean;
+  secureTextEntry?: boolean; // mot de passe : masqué, avec un bouton Afficher / Masquer
   autoComplete?: TextInputProps['autoComplete'];
   textContentType?: TextInputProps['textContentType'];
   autoCapitalize?: TextInputProps['autoCapitalize'];
@@ -53,6 +54,7 @@ export function TextField({
   const { colors, type, shape, spacing, fonts } = useTheme();
   const reduced = useReduceMotion();
   const [focused, setFocused] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const shake = useSharedValue(0);
 
   useEffect(() => {
@@ -93,7 +95,7 @@ export function TextField({
           multiline={multiline}
           autoFocus={autoFocus}
           onSubmitEditing={onSubmitEditing}
-          secureTextEntry={secureTextEntry}
+          secureTextEntry={secureTextEntry && !revealed}
           autoComplete={autoComplete}
           textContentType={textContentType}
           autoCapitalize={autoCapitalize}
@@ -105,6 +107,13 @@ export function TextField({
           maxFontSizeMultiplier={large ? 1.5 : undefined}
           style={[large ? type.headlineLarge : type.bodyLarge, styles.input, multiline && styles.multiline, { color: colors.onSurface }]}
         />
+        {secureTextEntry ? (
+          <IconButton
+            icon={revealed ? 'visibility-off' : 'visibility'}
+            label={revealed ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+            onPress={() => setRevealed((v) => !v)}
+          />
+        ) : null}
         {suffix ? <Text style={[type.headlineSmall, { color: colors.onSurfaceVariant }]}>{suffix}</Text> : null}
       </Animated.View>
       {error ? (

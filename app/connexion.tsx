@@ -83,7 +83,7 @@ export default function ConnexionScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
-              textContentType={mode === 'signup' ? 'username' : 'emailAddress'}
+              textContentType="username"
               returnKeyType="next"
               onSubmitEditing={() => passwordRef.current?.focus()}
               error={fieldErrors.email}
@@ -95,8 +95,10 @@ export default function ConnexionScreen() {
               onChangeText={setPassword}
               secureTextEntry
               autoCapitalize="none"
-              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-              textContentType={mode === 'signup' ? 'newPassword' : 'password'}
+              // Pas de mot de passe généré par iOS : dans Expo Go (et sans domaine associé à l'app), le trousseau
+              // ne peut pas l'enregistrer pour Mise, et il serait perdu. Le bouton Afficher permet de vérifier la saisie.
+              autoComplete="current-password"
+              textContentType="password"
               returnKeyType="go"
               onSubmitEditing={submit}
               support={mode === 'signup' ? `Au moins ${PASSWORD_MIN} caractères` : undefined}
