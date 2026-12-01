@@ -19,6 +19,7 @@ import { CatalogProvider } from '../features/catalog/CatalogProvider';
 import { PlanningProvider } from '../features/planning/planningStore';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SnackbarProvider } from '../components/ui/Snackbar';
+import { AuthProvider, useAuth } from '../features/auth/AuthProvider';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -29,13 +30,29 @@ export default function RootLayout() {
     HankenGrotesk_600SemiBold,
     HankenGrotesk_700Bold,
   });
-  // La base ne s'ouvre pas (stockage plein, fichier abîmé) : on le dit, et « Réessayer » la rouvre.
-  const [dbFailed, setDbFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   if (!loaded) return null;
 
   return (
     <GestureHandlerRootView style={styles.root}>
+      <AuthProvider>
+        <Data />
+      </AuthProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+// Les données du téléphone (SQLite et ses contextes) sont remontées à chaque changement de compte : après une
+// déconnexion, rien de l'ancien compte ne reste en mémoire.
+function Data() {
+  const { status, session } = useAuth();
+  // La base ne s'ouvre pas (stockage plein, fichier abîmé) : on le dit, et « Réessayer » la rouvre.
+  const [dbFailed, setDbFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  if (status === 'loading') return null;
+  const account = session?.user.id ?? 'sans-compte';
+
+  return (
+    <>
       {dbFailed ? (
         <ThemeProvider>
           <StartupError
@@ -46,18 +63,18 @@ export default function RootLayout() {
           />
         </ThemeProvider>
       ) : (
-        <SQLiteProvider key={attempt} databaseName={DATABASE_NAME} onInit={migrate} onError={() => setDbFailed(true)}>
+        <SQLiteProvider key={`${attempt}-${account}`} databaseName={DATABASE_NAME} onInit={migrate} onError={() => setDbFailed(true)}>
           <SettingsProvider>
-            <App />
+            <App signedIn={!!session} />
           </SettingsProvider>
         </SQLiteProvider>
       )}
-    </GestureHandlerRootView>
+    </>
   );
 }
 
 // Le thème suit le réglage enregistré (Clair, Auto, Sombre) ; les données ne se chargent qu'une fois les réglages lus.
-function App() {
+function App({ signedIn }: { signedIn: boolean }) {
   const { status, settings, update, reload } = useSettings();
   return (
     <ThemeProvider mode={settings?.themeMode} onModeChange={(themeMode) => update((s) => ({ ...s, themeMode }))}>
@@ -67,7 +84,7 @@ function App() {
         ) : (
           <CatalogProvider>
             <PlanningProvider>
-              <AppStack onboarded={!!settings?.onboardingDone} />
+              <AppStack signedIn={signedIn} onboarded={!!settings?.onboardingDone} />
             </PlanningProvider>
           </CatalogProvider>
         )}
@@ -76,21 +93,24 @@ function App() {
   );
 }
 
-function AppStack({ onboarded }: { onboarded: boolean }) {
+function AppStack({ signedIn, onboarded }: { signedIn: boolean; onboarded: boolean }) {
   const { colors, isDark } = useTheme();
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: 'slide_from_right' }}>
-        {/* Tant que l'onboarding n'est pas terminé, seules ses pages sont accessibles. */}
-        <Stack.Protected guard={onboarded}>
+        {/* Sans compte : seulement la connexion. Avec un compte, tant que l'onboarding n'est pas terminé : seulement ses pages. */}
+        <Stack.Protected guard={signedIn && onboarded}>
           <Stack.Screen name="(tabs)" options={{ title: 'Mise' }} />
           <Stack.Screen name="recipe/[id]" options={{ title: 'Fiche recette' }} />
           <Stack.Screen name="recipe/nouvelle" options={{ title: 'Nouvelle recette' }} />
           <Stack.Screen name="reglages" options={{ title: 'Réglages' }} />
         </Stack.Protected>
-        <Stack.Protected guard={!onboarded}>
+        <Stack.Protected guard={signedIn && !onboarded}>
           <Stack.Screen name="onboarding" options={{ title: 'Bienvenue', animation: 'fade' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!signedIn}>
+          <Stack.Screen name="connexion" options={{ title: 'Connexion', animation: 'fade' }} />
         </Stack.Protected>
       </Stack>
     </>

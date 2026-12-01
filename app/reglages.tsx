@@ -2,9 +2,12 @@ import React, { useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../ThemeProvider';
 import { STORES, StoreId } from '../data/model';
+import { resetLocalData } from '../db/reset';
+import { useAuth } from '../features/auth/AuthProvider';
 import { useCatalog } from '../features/catalog/CatalogProvider';
 import { euro, listQty } from '../features/format';
 import { usePlanning } from '../features/planning/planningStore';
@@ -22,7 +25,7 @@ import { SwitchRow } from '../components/ui/SwitchRow';
 import { BODY_SCALE, TopAppBar } from '../components/ui/TopAppBar';
 import { IconName } from '../components/ui/motion';
 
-type SheetKind = 'budget' | 'meals' | 'portions' | 'stores' | 'prices' | null;
+type SheetKind = 'budget' | 'meals' | 'portions' | 'stores' | 'prices' | 'delete' | null;
 
 const MEALS: { value: MealsChoice; label: string }[] = [
   { value: 'midi', label: 'Midi' },
@@ -51,6 +54,10 @@ export default function ReglagesScreen() {
   const { settings, update } = useSettings();
   const { ingredients, recipes, prices, setOverrides } = useCatalog();
   const { plan, weekStart } = usePlanning();
+  const db = useSQLiteContext();
+  const { email, signOut, deleteAccount } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetKind>(null);
   // Message à afficher une fois la feuille fermée (la snackbar de l'écran, pas celle de la feuille).
   const [after, setAfter] = useState<string | null>(null);
@@ -82,6 +89,19 @@ export default function ReglagesScreen() {
   const close = (message?: string) => {
     if (message) setAfter(message);
     setSheet(null);
+  };
+
+  // Se déconnecter ou supprimer son compte vide les données du téléphone ; l'app repart sur l'écran Connexion.
+  const clearLocal = () => resetLocalData(db);
+  const confirmDelete = async () => {
+    setBusy(true);
+    setDeleteError(null);
+    const { error } = await deleteAccount(clearLocal);
+    setBusy(false);
+    if (error) {
+      setDeleteError(error);
+      AccessibilityInfo.announceForAccessibility(error);
+    }
   };
 
   // Export en JSON par la feuille de partage : réglages, recettes, prix corrigés et semaine en cours.
@@ -142,6 +162,26 @@ export default function ReglagesScreen() {
             <SettingRow icon="download" label="Exporter mes données" onPress={exportData} />
           </ListGroup>
         </Section>
+
+        <Section title="Compte">
+          {email ? (
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant, paddingHorizontal: spacing[1] }]}>
+              Compte : {email}
+            </Text>
+          ) : null}
+          <ListGroup>
+            <SettingRow icon="logout" label="Se déconnecter" onPress={() => signOut(clearLocal)} />
+            <SettingRow
+              icon="delete-forever"
+              label="Supprimer mon compte"
+              tone="error"
+              onPress={() => {
+                setDeleteError(null);
+                setSheet('delete');
+              }}
+            />
+          </ListGroup>
+        </Section>
       </ScrollView>
 
       <Sheet
@@ -196,6 +236,21 @@ export default function ReglagesScreen() {
           <SwitchRow key={id} label={STORES[id]} support="Prix et ordre des rayons" value={settings.stores.includes(id)} onChange={(on) => toggleStore(id, on)} />
         ))}
         <Button label="Terminé" size="m" block onPress={() => close()} />
+      </Sheet>
+
+      <Sheet visible={sheet === 'delete'} onClose={() => !busy && close()} onDismissed={dismissed} eyebrow="Compte" title="Supprimer ton compte ?">
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, { color: colors.onSurfaceVariant }]}>
+          Tes recettes, ton planning, tes prix et tes réglages seront supprimés, en ligne et sur ce téléphone. C’est définitif.
+        </Text>
+        {deleteError ? (
+          <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.error }]}>
+            {deleteError}
+          </Text>
+        ) : null}
+        <View style={{ gap: spacing[2] }}>
+          <Button label={busy ? 'Suppression…' : 'Supprimer mon compte'} variant="error" icon="delete-forever" size="m" block disabled={busy} onPress={confirmDelete} />
+          <Button label="Annuler" variant="text" size="m" block disabled={busy} onPress={() => close()} />
+        </View>
       </Sheet>
 
       <Sheet
@@ -261,7 +316,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 // Ligne de réglage : icône, libellé, valeur actuelle et chevron ; toute la ligne ouvre la feuille.
 // En très grande taille de texte, la valeur passe sous le libellé, qui garde toute la largeur.
-function SettingRow({ icon, label, value, onPress }: { icon: IconName; label: string; value?: string; onPress: () => void }) {
+function SettingRow({ icon, label, value, tone, onPress }: { icon: IconName; label: string; value?: string; tone?: 'error'; onPress: () => void }) {
   const { colors, type, spacing } = useTheme();
   const stacked = useWindowDimensions().fontScale >= 1.5;
   return (
@@ -280,9 +335,9 @@ function SettingRow({ icon, label, value, onPress }: { icon: IconName; label: st
         },
       ]}
     >
-      <MaterialIcons name={icon} size={24} color={colors.onSurfaceVariant} />
+      <MaterialIcons name={icon} size={24} color={tone === 'error' ? colors.error : colors.onSurfaceVariant} />
       <View style={[styles.flex, !stacked && styles.row, !stacked && { gap: spacing[4] }]}>
-        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, !stacked && styles.flex, { color: colors.onSurface }]}>{label}</Text>
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, !stacked && styles.flex, { color: tone === 'error' ? colors.error : colors.onSurface }]}>{label}</Text>
         {value ? (
           <Text maxFontSizeMultiplier={BODY_SCALE} numberOfLines={stacked ? undefined : 1} style={[type.bodyMedium, !stacked && styles.value, { color: colors.onSurfaceVariant }]}>
             {value}

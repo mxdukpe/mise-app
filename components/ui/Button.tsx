@@ -8,7 +8,7 @@ import { CONTROL_SCALE } from './TopAppBar';
 export type ButtonProps = {
   label: string;
   onPress?: () => void;
-  variant?: 'filled' | 'tonal' | 'tertiary' | 'outlined' | 'text';
+  variant?: 'filled' | 'tonal' | 'tertiary' | 'outlined' | 'text' | 'error'; // error : action destructive (supprimer le compte)
   size?: 's' | 'm';
   icon?: IconName;
   hint?: string;
@@ -40,6 +40,7 @@ export function Button({
     tertiary: colors.tertiary,
     outlined: 'transparent',
     text: 'transparent',
+    error: colors.error,
   }[variant];
   const fg = {
     filled: colors.onPrimary,
@@ -47,6 +48,7 @@ export function Button({
     tertiary: colors.onTertiary,
     outlined: colors.onSurfaceVariant,
     text: colors.primary,
+    error: colors.onError,
   }[variant];
   const height = m ? size.buttonM : size.buttonS;
   // Un bouton de 40 garde une zone tactile de 48.

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { KeyboardTypeOptions, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardTypeOptions, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../../ThemeProvider';
@@ -19,6 +19,12 @@ type Props = {
   keyboardType?: KeyboardTypeOptions;
   autoFocus?: boolean;
   onSubmitEditing?: () => void;
+  // Connexion : mot de passe masqué, remplissage par le trousseau iOS, pas de majuscule automatique.
+  secureTextEntry?: boolean;
+  autoComplete?: TextInputProps['autoComplete'];
+  textContentType?: TextInputProps['textContentType'];
+  autoCapitalize?: TextInputProps['autoCapitalize'];
+  returnKeyType?: TextInputProps['returnKeyType'];
   ref?: React.Ref<React.ComponentRef<typeof TextInput>>;
 };
 
@@ -37,6 +43,11 @@ export function TextField({
   keyboardType,
   autoFocus,
   onSubmitEditing,
+  secureTextEntry,
+  autoComplete,
+  textContentType,
+  autoCapitalize,
+  returnKeyType,
   ref,
 }: Props) {
   const { colors, type, shape, spacing, fonts } = useTheme();
@@ -82,6 +93,12 @@ export function TextField({
           multiline={multiline}
           autoFocus={autoFocus}
           onSubmitEditing={onSubmitEditing}
+          secureTextEntry={secureTextEntry}
+          autoComplete={autoComplete}
+          textContentType={textContentType}
+          autoCapitalize={autoCapitalize}
+          autoCorrect={secureTextEntry || keyboardType === 'email-address' ? false : undefined}
+          returnKeyType={returnKeyType}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           selectionColor={colors.primary}
