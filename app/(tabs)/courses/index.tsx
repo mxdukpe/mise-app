@@ -1,4 +1,5 @@
-// Version de transition (lot 0) branchée sur SQLite : la mise en page fidèle à 09 et 10 arrive au lot 3.
+// Courses (maquettes 09 et 10) : liste calculée depuis le planning, rangée dans l'ordre des rayons du magasin courant.
+// Comparer Aldi et Auchan = changer de magasin dans le groupe de boutons : le total se recalcule.
 import React, { useState } from 'react';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
