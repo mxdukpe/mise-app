@@ -4,7 +4,7 @@ import { useTheme } from '../../ThemeProvider';
 import { Button } from './Button';
 import { ExpressiveShape } from './ExpressiveShape';
 import { IconName } from './motion';
-import { TITLE_SCALE } from './TopAppBar';
+import { BODY_SCALE, TITLE_SCALE } from './TopAppBar';
 
 type Action = { label: string; onPress: () => void; icon?: IconName };
 
@@ -35,7 +35,7 @@ export function EmptyState({ title, text, action, secondary, tone = 'neutral' }:
       <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineSmall, styles.center, { color: colors.onSurface }]}>
         {title}
       </Text>
-      {text ? <Text style={[type.bodyLarge, styles.text, { color: colors.onSurfaceVariant, marginBottom: spacing[2] }]}>{text}</Text> : null}
+      {text ? <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, styles.text, { color: colors.onSurfaceVariant, marginBottom: spacing[2] }]}>{text}</Text> : null}
       {action ? <Button label={action.label} icon={action.icon ?? 'add'} onPress={action.onPress} style={styles.self} /> : null}
       {secondary ? <Button label={secondary.label} variant="text" icon={secondary.icon} onPress={secondary.onPress} style={styles.self} /> : null}
     </View>

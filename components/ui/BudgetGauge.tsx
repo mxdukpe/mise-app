@@ -5,7 +5,7 @@ import { useTheme } from '../../ThemeProvider';
 import { budgetMessage, budgetTier } from '../../features/budget/budget';
 import { euro, euroSpoken } from '../../features/format';
 import { useCountUp } from './motion';
-import { TITLE_SCALE } from './TopAppBar';
+import { BODY_SCALE, TITLE_SCALE } from './TopAppBar';
 import { WavyProgress } from './WavyProgress';
 
 type Props = {
@@ -31,12 +31,12 @@ export function BudgetGauge({ spent, budget, from = 0 }: Props) {
         style={[styles.top, { gap: spacing[2] }]}
       >
         <Text maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineMedium, styles.num, { color: colors.onSurface, letterSpacing: -0.28 }]}>{euro(shown)}</Text>
-        <Text style={[type.bodyMedium, styles.num, { color: colors.onSurfaceVariant }]}>sur {euro(budget)}</Text>
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, styles.num, { color: colors.onSurfaceVariant }]}>sur {euro(budget)}</Text>
       </View>
       <WavyProgress value={ratio} tone={tier} label="Budget de la semaine" />
       <View style={[styles.msg, { gap: spacing[1] }]}>
         {tier !== 'primary' ? <MaterialIcons name={tier === 'error' ? 'error' : 'warning'} size={18} color={color} /> : null}
-        <Text style={[type.titleSmall, styles.msgText, { color }]}>{msg}</Text>
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.titleSmall, styles.msgText, { color }]}>{msg}</Text>
       </View>
     </View>
   );

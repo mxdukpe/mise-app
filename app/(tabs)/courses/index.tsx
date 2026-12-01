@@ -18,7 +18,7 @@ import { ListGroup } from '../../../components/ui/ListGroup';
 import { LoadingIndicator } from '../../../components/ui/LoadingIndicator';
 import { ShoppingItem } from '../../../components/ui/ShoppingItem';
 import { useSnackbarAnchor } from '../../../components/ui/Snackbar';
-import { TITLE_SCALE, TopAppBar } from '../../../components/ui/TopAppBar';
+import { BODY_SCALE, TITLE_SCALE, TopAppBar } from '../../../components/ui/TopAppBar';
 import { WavyProgress } from '../../../components/ui/WavyProgress';
 import { useCountUp } from '../../../components/ui/motion';
 import { PriceSheet } from '../../../components/sheets/PriceSheet';
@@ -80,8 +80,8 @@ export default function CoursesScreen() {
         ) : null}
         <View style={[elevation.level1, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[2] }]}>
           <View style={styles.between}>
-            <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Total estimé chez {STORES[store]}</Text>
-            <Text style={[type.bodyMedium, styles.num, { color: colors.onSurfaceVariant }]}>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Total estimé chez {STORES[store]}</Text>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, styles.num, { color: colors.onSurfaceVariant }]}>
               {done} / {items.length} dans le panier
             </Text>
           </View>
@@ -90,7 +90,7 @@ export default function CoursesScreen() {
         </View>
         {shopping.groups.map((group) => (
           <View key={group.aisle} style={{ gap: spacing[2] }}>
-            <Text style={[type.labelMedium, styles.upper, { color: colors.onSurfaceVariant, paddingHorizontal: spacing[1] }]}>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.upper, { color: colors.onSurfaceVariant, paddingHorizontal: spacing[1] }]}>
               {group.label} · {group.items.length}
             </Text>
             <ListGroup>

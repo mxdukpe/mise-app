@@ -4,6 +4,7 @@ import { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reani
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
 import { AnimatedPressable, springFor, useReduceMotion } from './motion';
+import { CONTROL_SCALE } from './TopAppBar';
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -75,7 +76,7 @@ function Segment({ label, selected, first, last, onPress }: SegmentProps) {
       ]}
     >
       {selected ? <MaterialIcons name="check" size={18} color={colors.onSecondaryContainer} /> : null}
-      <Text style={[type.labelLarge, styles.label, { color: selected ? colors.onSecondaryContainer : colors.onSurfaceVariant }]}>
+      <Text maxFontSizeMultiplier={CONTROL_SCALE} style={[type.labelLarge, styles.label, { color: selected ? colors.onSecondaryContainer : colors.onSurfaceVariant }]}>
         {label}
       </Text>
     </AnimatedPressable>

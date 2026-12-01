@@ -4,6 +4,7 @@ import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSprin
 import { useTheme } from '../ThemeProvider';
 import { springFor, useReduceMotion } from './ui/motion';
 import { DAYS } from '../features/planning/week';
+import { COMPACT_SCALE } from './ui/TopAppBar';
 
 type Props = {
   selected: number;
@@ -73,8 +74,8 @@ function DayPill({ day, number, isToday, selected, meals, slots, onPress }: DayP
       style={styles.cell}
     >
       <Animated.View style={[styles.pill, elevation.level2, { height: HEIGHT, borderRadius: shape.full }, bg]}>
-        <Text style={[type.labelSmall, { color: isToday && !selected ? colors.tertiary : ink }]}>{day.short}</Text>
-        <Text style={[type.headlineSmall, styles.number, { color: ink }]}>{number}</Text>
+        <Text maxFontSizeMultiplier={COMPACT_SCALE} style={[type.labelSmall, { color: isToday && !selected ? colors.tertiary : ink }]}>{day.short}</Text>
+        <Text maxFontSizeMultiplier={COMPACT_SCALE} style={[type.headlineSmall, styles.number, { color: ink }]}>{number}</Text>
         <View style={styles.dots}>
           {Array.from({ length: slots }, (_, j) => (
             <View

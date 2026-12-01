@@ -4,6 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
 import { springFor, useReduceMotion } from './motion';
+import { BODY_SCALE } from './TopAppBar';
 
 // Dimensions de l'interrupteur Material 3.
 const TRACK_W = 52;
@@ -42,8 +43,8 @@ export function SwitchRow({ label, support, value, onChange }: Props) {
       style={[styles.row, { gap: spacing[4], minHeight: ROW_MIN_HEIGHT }]}
     >
       <View style={styles.text}>
-        <Text style={[type.bodyLarge, { color: colors.onSurface }]}>{label}</Text>
-        {support ? <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>{support}</Text> : null}
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, { color: colors.onSurface }]}>{label}</Text>
+        {support ? <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>{support}</Text> : null}
       </View>
       <View
         style={[

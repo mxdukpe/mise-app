@@ -8,7 +8,7 @@ import { springs } from '../../theme';
 import { IconButton } from './IconButton';
 import { useReduceMotion } from './motion';
 import { SnackbarOutlet, useSheetSnackbar } from './Snackbar';
-import { TITLE_SCALE } from './TopAppBar';
+import { BODY_SCALE, TITLE_SCALE } from './TopAppBar';
 
 type Props = {
   visible: boolean;
@@ -82,7 +82,7 @@ export function Sheet({ visible, onClose, onDismissed, eyebrow, title, children 
           <View style={[styles.handle, { marginTop: spacing[2], marginBottom: spacing[1], borderRadius: shape.full, backgroundColor: colors.onSurfaceVariant }]} />
           <View style={[styles.head, { gap: spacing[3], marginBottom: spacing[4] }]}>
             <View style={styles.titles}>
-              {eyebrow ? <Text style={[type.labelMedium, styles.eyebrow, { color: colors.onSurfaceVariant }]}>{eyebrow}</Text> : null}
+              {eyebrow ? <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.eyebrow, { color: colors.onSurfaceVariant }]}>{eyebrow}</Text> : null}
               <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineSmall, { color: colors.onSurface }]}>
                 {title}
               </Text>

@@ -6,6 +6,7 @@ import { useTheme } from '../../ThemeProvider';
 import { springs } from '../../theme';
 import { euro, euroSpoken } from '../../features/format';
 import { springFor, useReduceMotion } from './motion';
+import { BODY_SCALE } from './TopAppBar';
 
 type Props = {
   name: string;
@@ -59,7 +60,7 @@ export function ShoppingItem({ name, qty, price, checked, edited, flash, onToggl
           {checked ? <MaterialIcons name="check" size={18} color={colors.onPrimary} /> : null}
         </Animated.View>
         <View style={styles.text}>
-          <Text
+          <Text maxFontSizeMultiplier={BODY_SCALE}
             style={[
               type.bodyLarge,
               { color: checked ? colors.onSurfaceVariant : colors.onSurface, textDecorationLine: checked ? 'line-through' : 'none' },
@@ -67,7 +68,7 @@ export function ShoppingItem({ name, qty, price, checked, edited, flash, onToggl
           >
             {name}
           </Text>
-          <Text style={[type.bodyMedium, styles.num, { color: edited ? colors.primary : colors.onSurfaceVariant }]}>
+          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, styles.num, { color: edited ? colors.primary : colors.onSurfaceVariant }]}>
             {qty}
             {support}
           </Text>
@@ -88,7 +89,7 @@ export function ShoppingItem({ name, qty, price, checked, edited, flash, onToggl
           },
         ]}
       >
-        <Text style={[type.labelLarge, styles.num, { color: priceColor }]}>{euro(price)}</Text>
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelLarge, styles.num, { color: priceColor }]}>{euro(price)}</Text>
         <MaterialIcons name="edit" size={16} color={colors.onSurfaceVariant} />
       </Pressable>
     </Animated.View>

@@ -3,6 +3,7 @@ import { StyleSheet, Text } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
 import { AnimatedPressable, IconName, usePressShape } from './motion';
+import { CONTROL_SCALE } from './TopAppBar';
 
 type Props = {
   label: string;
@@ -43,7 +44,7 @@ export function Chip({ label, selected, onPress, icon, accessibilityLabel }: Pro
       ]}
     >
       {lead ? <MaterialIcons name={lead} size={18} color={fg} /> : null}
-      <Text numberOfLines={1} style={[type.labelLarge, { color: fg }]}>
+      <Text maxFontSizeMultiplier={CONTROL_SCALE} numberOfLines={1} style={[type.labelLarge, { color: fg }]}>
         {label}
       </Text>
     </AnimatedPressable>

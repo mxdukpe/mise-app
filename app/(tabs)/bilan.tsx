@@ -10,7 +10,7 @@ import { currentStreak, dayIndex, fromWeekKey, plannedMeals, preparedCount, shor
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ExpressiveShape } from '../../components/ui/ExpressiveShape';
 import { useSnackbarAnchor } from '../../components/ui/Snackbar';
-import { TITLE_SCALE, TopAppBar } from '../../components/ui/TopAppBar';
+import { BODY_SCALE, TITLE_SCALE, TopAppBar } from '../../components/ui/TopAppBar';
 import { WavyProgress } from '../../components/ui/WavyProgress';
 import { useReduceMotion } from '../../components/ui/motion';
 import { WeekChart } from '../../components/WeekChart';
@@ -69,12 +69,12 @@ export default function BilanScreen() {
           <View style={styles.sun} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <ExpressiveShape name="sunny" size={SUN} tone="primary" />
           </View>
-          <Text style={[type.labelMedium, { color: colors.onPrimary, textTransform: 'uppercase' }]}>Repas préparés</Text>
+          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, { color: colors.onPrimary, textTransform: 'uppercase' }]}>Repas préparés</Text>
           <View style={[styles.heroRow, { gap: spacing[2] }]}>
             <Animated.Text maxFontSizeMultiplier={TITLE_SCALE} style={[type.displayLarge, { color: colors.onPrimary, fontVariant: ['tabular-nums'] }, numAnimStyle]}>
               {prepared}
             </Animated.Text>
-            <Text style={[type.titleMedium, { color: colors.onPrimary }]}>sur {planned} prévus</Text>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.titleMedium, { color: colors.onPrimary }]}>sur {planned} prévus</Text>
           </View>
           <View style={[styles.blocks, { gap: MEAL_GAP }]}>
             {Array.from({ length: planned }).map((_, i) => (
@@ -95,18 +95,18 @@ export default function BilanScreen() {
             accessibilityLabel={`Série : ${streak} ${streak > 1 ? 'jours' : 'jour'} d’affilée à suivre ton plan`}
             style={[styles.col, { backgroundColor: colors.tertiaryContainer, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}
           >
-            <Text style={[type.labelMedium, { color: colors.onTertiaryContainer, textTransform: 'uppercase' }]}>Série</Text>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, { color: colors.onTertiaryContainer, textTransform: 'uppercase' }]}>Série</Text>
             <Text maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineMedium, { color: colors.onTertiaryContainer }]}>
               {streak} {streak > 1 ? 'jours' : 'jour'}
             </Text>
-            <Text style={[type.bodyMedium, { color: colors.onTertiaryContainer }]}>d’affilée à suivre ton plan</Text>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onTertiaryContainer }]}>d’affilée à suivre ton plan</Text>
           </View>
 
           <View style={[styles.col, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}>
-            <Text style={[type.labelMedium, { color: colors.onSurfaceVariant, textTransform: 'uppercase' }]}>Budget</Text>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, { color: colors.onSurfaceVariant, textTransform: 'uppercase' }]}>Budget</Text>
             <Text maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineMedium, { color: colors.onSurface, fontVariant: ['tabular-nums'] }]}>{euro(weekCost)}</Text>
             <WavyProgress value={weekCost / weeklyBudget} tone={weekCost > weeklyBudget ? 'error' : weekCost >= 0.85 * weeklyBudget ? 'warning' : 'primary'} label="Budget utilisé" />
-            <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
               sur {euro(weeklyBudget)} · {margin >= 0 ? `${euro(margin)} de marge` : `${euro(-margin)} de dépassement`}
             </Text>
           </View>
@@ -114,11 +114,11 @@ export default function BilanScreen() {
 
         <View style={[elevation.level1, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[3] }]}>
           <View style={styles.chartHeader}>
-            <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>Tes semaines</Text>
-            <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>repas préparés</Text>
+            <Text maxFontSizeMultiplier={BODY_SCALE} accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>Tes semaines</Text>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>repas préparés</Text>
           </View>
           <WeekChart data={[{ label: shortDate(monday), value: prepared, max: planned, isCurrent: true }]} />
-          <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>Tes semaines précédentes s’ajouteront ici.</Text>
+          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>Tes semaines précédentes s’ajouteront ici.</Text>
         </View>
       </ScrollView>
     </SafeAreaView>

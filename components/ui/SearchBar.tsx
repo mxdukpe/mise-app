@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
+import { CONTROL_SCALE } from './TopAppBar';
 
 type Props = {
   value: string;
@@ -23,7 +24,7 @@ export function SearchBar({ value, onChangeText, placeholder, label, onSubmitEdi
       ]}
     >
       <MaterialIcons name="search" size={24} color={colors.onSurfaceVariant} />
-      <TextInput
+      <TextInput maxFontSizeMultiplier={CONTROL_SCALE}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}

@@ -3,6 +3,7 @@ import { StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
 import { AnimatedPressable, IconName, usePressShape } from './motion';
+import { CONTROL_SCALE } from './TopAppBar';
 
 export type ButtonProps = {
   label: string;
@@ -77,7 +78,7 @@ export function Button({
       ]}
     >
       {icon ? <MaterialIcons name={icon} size={m ? 24 : 20} color={fg} /> : null}
-      <Text style={[m ? type.titleMedium : type.labelLarge, styles.label, { color: fg }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={CONTROL_SCALE} style={[m ? type.titleMedium : type.labelLarge, styles.label, { color: fg }]}>{label}</Text>
     </AnimatedPressable>
   );
 }

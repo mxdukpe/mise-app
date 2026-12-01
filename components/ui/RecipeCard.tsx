@@ -6,6 +6,7 @@ import { euro, euroSpoken } from '../../features/format';
 import { ExpressiveShape, ShapeName, ShapeTone } from './ExpressiveShape';
 import { AnimatedPressable, entering, usePressShape, useReduceMotion } from './motion';
 import { Tag } from './Tag';
+import { BODY_SCALE } from './TopAppBar';
 
 export type RecipeSummary = {
   name: string;
@@ -55,8 +56,8 @@ export function RecipeCard({ recipe, cost, index, onPress, hint = 'Ouvre la fich
           </Text>
         </View>
         <View style={[styles.body, { gap: spacing[1] }]}>
-          <Text style={[type.titleMedium, { color: colors.onSurface }]}>{recipe.name}</Text>
-          <Text style={[type.bodyMedium, styles.num, { color: colors.onSurfaceVariant }]}>
+          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.titleMedium, { color: colors.onSurface }]}>{recipe.name}</Text>
+          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, styles.num, { color: colors.onSurfaceVariant }]}>
             {recipe.time} min · {recipe.servings} pers. · {euro(cost)} / portion
           </Text>
           {recipe.tags.length ? (

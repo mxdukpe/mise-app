@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -19,7 +19,7 @@ import { ListGroup } from '../components/ui/ListGroup';
 import { Sheet } from '../components/ui/Sheet';
 import { useSnackbar, useSnackbarAnchor } from '../components/ui/Snackbar';
 import { SwitchRow } from '../components/ui/SwitchRow';
-import { TopAppBar } from '../components/ui/TopAppBar';
+import { BODY_SCALE, TopAppBar } from '../components/ui/TopAppBar';
 import { IconName } from '../components/ui/motion';
 
 type SheetKind = 'budget' | 'meals' | 'portions' | 'stores' | 'prices' | null;
@@ -216,13 +216,13 @@ export default function ReglagesScreen() {
                   style={[styles.priceRow, { gap: spacing[3], paddingHorizontal: spacing[4], paddingVertical: spacing[2], backgroundColor: colors.surfaceContainerLowest }]}
                 >
                   <View style={styles.flex}>
-                    <Text style={[type.bodyLarge, { color: colors.onSurface }]}>{ingredients[id]?.name ?? id}</Text>
-                    <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+                    <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, { color: colors.onSurface }]}>{ingredients[id]?.name ?? id}</Text>
+                    <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
                       {STORES[store]}
                       {ingredients[id] ? ` · ${listQty(ingredients[id], 1)}` : ''}
                     </Text>
                   </View>
-                  <Text style={[type.labelLarge, styles.num, { color: colors.onSurface }]}>{euro(price)}</Text>
+                  <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelLarge, styles.num, { color: colors.onSurface }]}>{euro(price)}</Text>
                 </View>
               ))}
             </ListGroup>
@@ -238,7 +238,7 @@ export default function ReglagesScreen() {
             />
           </>
         ) : (
-          <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
             Aucun prix corrigé pour l’instant. Dans ta liste de courses, touche un prix pour le corriger en rayon.
           </Text>
         )}
@@ -251,7 +251,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   const { colors, type, spacing } = useTheme();
   return (
     <View style={{ gap: spacing[2] }}>
-      <Text accessibilityRole="header" style={[type.labelMedium, styles.upper, { color: colors.onSurfaceVariant, paddingHorizontal: spacing[1] }]}>
+      <Text maxFontSizeMultiplier={BODY_SCALE} accessibilityRole="header" style={[type.labelMedium, styles.upper, { color: colors.onSurfaceVariant, paddingHorizontal: spacing[1] }]}>
         {title}
       </Text>
       {children}
@@ -260,8 +260,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 // Ligne de réglage : icône, libellé, valeur actuelle et chevron ; toute la ligne ouvre la feuille.
+// En très grande taille de texte, la valeur passe sous le libellé, qui garde toute la largeur.
 function SettingRow({ icon, label, value, onPress }: { icon: IconName; label: string; value?: string; onPress: () => void }) {
   const { colors, type, spacing } = useTheme();
+  const stacked = useWindowDimensions().fontScale >= 1.5;
   return (
     <Pressable
       accessibilityRole="button"
@@ -279,12 +281,14 @@ function SettingRow({ icon, label, value, onPress }: { icon: IconName; label: st
       ]}
     >
       <MaterialIcons name={icon} size={24} color={colors.onSurfaceVariant} />
-      <Text style={[type.bodyLarge, styles.flex, { color: colors.onSurface }]}>{label}</Text>
-      {value ? (
-        <Text numberOfLines={1} style={[type.bodyMedium, styles.value, { color: colors.onSurfaceVariant }]}>
-          {value}
-        </Text>
-      ) : null}
+      <View style={[styles.flex, !stacked && styles.row, !stacked && { gap: spacing[4] }]}>
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, !stacked && styles.flex, { color: colors.onSurface }]}>{label}</Text>
+        {value ? (
+          <Text maxFontSizeMultiplier={BODY_SCALE} numberOfLines={stacked ? undefined : 1} style={[type.bodyMedium, !stacked && styles.value, { color: colors.onSurfaceVariant }]}>
+            {value}
+          </Text>
+        ) : null}
+      </View>
       <MaterialIcons name="chevron-right" size={24} color={colors.onSurfaceVariant} />
     </Pressable>
   );

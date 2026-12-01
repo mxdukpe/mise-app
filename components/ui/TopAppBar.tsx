@@ -8,6 +8,15 @@ import { IconName } from './motion';
 // un mot comme « semaine » ne tient plus sur une ligne et iOS le coupe en deux.
 export const TITLE_SCALE = 1.5;
 
+// Plafonds pour le reste du texte, au réglage de taille le plus grand d'iOS (jusqu'à ×3 environ) :
+// - BODY_SCALE : lignes de liste, cartes, feuilles. ×2, ce que demande le WCAG (texte agrandi à 200 %) ;
+// - CONTROL_SCALE : boutons, groupes, puces, souvent dans une barre fixée en bas : sans plafond, le bouton
+//   « Générer ma liste de courses » couvrait la moitié de l'écran ;
+// - COMPACT_SCALE : barre des 7 jours, dont les colonnes ne peuvent pas s'élargir.
+export const BODY_SCALE = 2;
+export const CONTROL_SCALE = 1.5;
+export const COMPACT_SCALE = 1.3;
+
 export type TopAppBarAction = { icon: IconName; label: string; onPress: () => void };
 
 type Props = {
@@ -34,11 +43,11 @@ export function TopAppBar({ title, overline, subtitle, onBack, backLabel = 'Reto
         </View>
       </View>
       <View style={{ paddingHorizontal: spacing[3], gap: 2 }}>
-        {overline ? <Text style={[type.labelMedium, styles.overline, { color: colors.tertiary }]}>{overline}</Text> : null}
+        {overline ? <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.overline, { color: colors.tertiary }]}>{overline}</Text> : null}
         <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineLarge, { color: colors.onSurface }]}>
           {title}
         </Text>
-        {subtitle ? <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>{subtitle}</Text> : null}
+        {subtitle ? <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>{subtitle}</Text> : null}
       </View>
     </View>
   );

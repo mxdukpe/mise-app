@@ -6,6 +6,7 @@ import { useTheme } from '../../ThemeProvider';
 import { springs } from '../../theme';
 import { euro, euroSpoken } from '../../features/format';
 import { springFor, useReduceMotion } from './motion';
+import { BODY_SCALE } from './TopAppBar';
 
 export type Meal = { name: string; minutes: number; cost: number };
 
@@ -60,10 +61,10 @@ export function MealSlot({ label, meal, done = false, added, onAdd, onOpen, onTo
           },
         ]}
       >
-        <Text style={[type.labelMedium, styles.label, { color: colors.onSurfaceVariant }]}>{label}</Text>
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.label, { color: colors.onSurfaceVariant }]}>{label}</Text>
         <View style={[styles.row, { gap: spacing[1] }]}>
           <MaterialIcons name="add" size={20} color={colors.primary} />
-          <Text style={[type.titleMedium, { color: colors.primary }]}>Ajouter un repas</Text>
+          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.titleMedium, { color: colors.primary }]}>Ajouter un repas</Text>
         </View>
       </Pressable>
     );
@@ -90,13 +91,13 @@ export function MealSlot({ label, meal, done = false, added, onAdd, onOpen, onTo
           onLongPress={onMore}
           style={[styles.open, { gap: 2, paddingVertical: spacing[1] }]}
         >
-          <Text style={[type.labelMedium, styles.label, { color: inkVariant }]}>{label}</Text>
-          <Text numberOfLines={1} style={[type.titleMedium, { color: ink }]}>
+          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.label, { color: inkVariant }]}>{label}</Text>
+          <Text maxFontSizeMultiplier={BODY_SCALE} numberOfLines={1} style={[type.titleMedium, { color: ink }]}>
             {meal.name}
           </Text>
           <View style={[styles.row, { gap: spacing[1] }]}>
             <MaterialIcons name="schedule" size={16} color={inkVariant} />
-            <Text style={[type.bodyMedium, styles.num, { color: inkVariant }]}>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, styles.num, { color: inkVariant }]}>
               {meal.minutes} min · {euro(meal.cost)}
             </Text>
           </View>

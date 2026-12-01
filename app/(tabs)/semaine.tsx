@@ -28,7 +28,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
 import { MealSlot } from '../../components/ui/MealSlot';
 import { useSnackbar, useSnackbarAnchor } from '../../components/ui/Snackbar';
-import { TopAppBar } from '../../components/ui/TopAppBar';
+import { BODY_SCALE, TopAppBar } from '../../components/ui/TopAppBar';
 import { DaySelector } from '../../components/DaySelector';
 import { MealChoice, MealSheet } from '../../components/sheets/MealSheet';
 import { PickRecipeSheet, SlotTarget } from '../../components/sheets/PickRecipeSheet';
@@ -116,11 +116,11 @@ export default function SemaineScreen() {
           <View key={day} style={{ gap: spacing[2] }}>
             <View style={[styles.dayHeader, { gap: spacing[2], paddingHorizontal: spacing[1] }]}>
               {day === today ? (
-                <Text style={[type.labelMedium, { color: colors.tertiary }]}>AUJOURD’HUI</Text>
+                <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, { color: colors.tertiary }]}>AUJOURD’HUI</Text>
               ) : day === today + 1 && today >= 0 ? (
-                <Text style={[type.labelMedium, { color: colors.onSurfaceVariant }]}>DEMAIN</Text>
+                <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, { color: colors.onSurfaceVariant }]}>DEMAIN</Text>
               ) : null}
-              <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>
+              <Text maxFontSizeMultiplier={BODY_SCALE} accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>
                 {dayTitle(monday, day)}
               </Text>
             </View>
@@ -161,8 +161,8 @@ export default function SemaineScreen() {
         {status === 'ready' ? (
           <View style={[elevation.level1, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}>
             <View style={styles.between}>
-              <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Coût prévu · {plannedMeals(plan).length} repas</Text>
-              <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Budget hebdo</Text>
+              <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Coût prévu · {plannedMeals(plan).length} repas</Text>
+              <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Budget hebdo</Text>
             </View>
             <BudgetGauge spent={weekCost} budget={weeklyBudget} />
           </View>
@@ -185,5 +185,5 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   centerY: { justifyContent: 'center' },
   between: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 8 },
-  dayHeader: { flexDirection: 'row', alignItems: 'baseline' },
+  dayHeader: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' },
 });
