@@ -11,6 +11,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { Fab } from '../../../components/ui/Fab';
 import { LoadingIndicator } from '../../../components/ui/LoadingIndicator';
 import { SearchBar } from '../../../components/ui/SearchBar';
+import { useSnackbarAnchor } from '../../../components/ui/Snackbar';
 import { TopAppBar } from '../../../components/ui/TopAppBar';
 
 const FILTERS: { id: string; label: string }[] = [
@@ -23,6 +24,8 @@ const FILTERS: { id: string; label: string }[] = [
 
 export default function RecipesScreen() {
   const { colors, size, spacing } = useTheme();
+  // La snackbar s'affiche au-dessus de la barre de navigation, comme dans le prototype.
+  useSnackbarAnchor(size.navBar);
   const router = useRouter();
   const { status, reload, recipes: library, portionCost } = useCatalog();
   const [query, setQuery] = useState('');

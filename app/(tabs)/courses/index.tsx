@@ -16,13 +16,16 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { ListGroup } from '../../../components/ui/ListGroup';
 import { LoadingIndicator } from '../../../components/ui/LoadingIndicator';
 import { ShoppingItem } from '../../../components/ui/ShoppingItem';
+import { useSnackbarAnchor } from '../../../components/ui/Snackbar';
 import { TITLE_SCALE, TopAppBar } from '../../../components/ui/TopAppBar';
 import { WavyProgress } from '../../../components/ui/WavyProgress';
 import { useCountUp } from '../../../components/ui/motion';
 import { PriceSheet } from '../../../components/sheets/PriceSheet';
 
 export default function CoursesScreen() {
-  const { colors, type, shape, spacing, elevation } = useTheme();
+  const { colors, type, shape, spacing, elevation, size } = useTheme();
+  // La snackbar s'affiche au-dessus de la barre de navigation, comme dans le prototype.
+  useSnackbarAnchor(size.navBar);
   const router = useRouter();
   const { status, reload, weekStart, shopping, checked, toggleCheck } = usePlanning();
   const { settings, update } = useSettings();

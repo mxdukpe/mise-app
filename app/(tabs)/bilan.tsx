@@ -9,6 +9,7 @@ import { usePlanning } from '../../features/planning/planningStore';
 import { currentStreak, dayIndex, fromWeekKey, plannedMeals, preparedCount, shortDate, weekRange } from '../../features/planning/week';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ExpressiveShape } from '../../components/ui/ExpressiveShape';
+import { useSnackbarAnchor } from '../../components/ui/Snackbar';
 import { TITLE_SCALE, TopAppBar } from '../../components/ui/TopAppBar';
 import { WavyProgress } from '../../components/ui/WavyProgress';
 import { useReduceMotion } from '../../components/ui/motion';
@@ -20,7 +21,9 @@ const MEAL_GAP = 4;
 
 // Bilan de la semaine en cours, calculé à partir du planning. L'historique arrivera avec SQLite (phases 1 et 4).
 export default function BilanScreen() {
-  const { colors, type, shape, spacing, elevation, springs } = useTheme();
+  const { colors, type, shape, spacing, elevation, springs, size } = useTheme();
+  // La snackbar s'affiche au-dessus de la barre de navigation, comme dans le prototype.
+  useSnackbarAnchor(size.navBar);
   const router = useRouter();
   const reduced = useReduceMotion();
   const { plan, weekCost, weeklyBudget, weekStart } = usePlanning();
