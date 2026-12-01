@@ -153,7 +153,11 @@ export default function SemaineScreen() {
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing[3], paddingBottom: spacing[4], gap: spacing[4] }}>
-        <TopAppBar overline={weekRange(monday)} title="Ta semaine" />
+        <TopAppBar
+          overline={weekRange(monday)}
+          title="Ta semaine"
+          actions={[{ icon: 'tune', label: 'Réglages', onPress: () => router.push('/reglages') }]}
+        />
         {status === 'ready' ? (
           <View style={[elevation.level1, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}>
             <View style={styles.between}>
