@@ -45,6 +45,8 @@ export default function MagasinsScreen() {
   const [filter, setFilter] = useState<'mine' | 'all'>('mine');
   const [listOnly, setListOnly] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  // Ce qui a échoué : la position du téléphone ou la recherche des magasins (détail affiché en développement).
+  const [failure, setFailure] = useState<{ kind: 'position' | 'magasins'; detail: string } | null>(null);
 
   const myStores = (settings?.stores ?? []) as string[];
   const isMine = (brand: string) => myStores.includes(brand);
@@ -57,7 +59,8 @@ export default function MagasinsScreen() {
       setSearch(lastSearch);
       setSelected(null);
       setStatus('ready');
-    } catch {
+    } catch (e) {
+      setFailure({ kind: 'magasins', detail: e instanceof Error ? e.message : String(e) });
       setStatus('error');
     }
   }, []);
@@ -74,7 +77,8 @@ export default function MagasinsScreen() {
     try {
       const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       await find({ latitude: coords.latitude, longitude: coords.longitude }, null);
-    } catch {
+    } catch (e) {
+      setFailure({ kind: 'position', detail: e instanceof Error ? e.message : String(e) });
       setStatus('error');
     }
   }, [find]);
@@ -211,8 +215,12 @@ export default function MagasinsScreen() {
     ) : (
       <EmptyState
         tone="error"
-        title="Recherche impossible"
-        text="Le service OpenStreetMap ne répond pas. Réessaie dans un instant."
+        title={failure?.kind === 'position' ? 'Position introuvable' : 'Recherche impossible'}
+        text={
+          (failure?.kind === 'position'
+            ? 'Ton téléphone n’a pas donné ta position. Vérifie que le service de localisation est activé, ou saisis une ville.'
+            : 'Le service OpenStreetMap ne répond pas. Réessaie dans un instant.') + (__DEV__ && failure ? `\n\nDétail : ${failure.detail}` : '')
+        }
         action={{ label: 'Réessayer', icon: 'refresh', onPress: () => (search ? find(search.center, search.city) : locate()) }}
         secondary={{ label: 'Saisir une ville', onPress: () => setStatus('city') }}
       />
