@@ -121,7 +121,10 @@ export default function CoursesScreen() {
         <TopAppBar
           overline={overline}
           title="Courses"
-          actions={items.length ? [{ icon: 'ios-share', label: 'Partager la liste', onPress: share }] : []}
+          actions={[
+            { icon: 'near-me', label: 'Magasins proches', onPress: () => router.push('/courses/magasins') },
+            ...(items.length ? [{ icon: 'ios-share' as const, label: 'Partager la liste', onPress: share }] : []),
+          ]}
         />
         <OfflineBanner />
         {body}

@@ -4,7 +4,7 @@ import { demoStores } from './stores';
 
 describe('services de démo', () => {
   it('trie les magasins proches par distance', async () => {
-    expect((await demoStores.nearby()).map((s) => s.name)).toEqual(['Aldi', 'Auchan Supermarché', 'Lidl']);
+    expect((await demoStores.nearby({ latitude: 49.036, longitude: 2.076 })).map((s) => s.name)).toEqual(['Aldi', 'Auchan Supermarché', 'Lidl']);
   });
 
   it('cherche une idée par son nom ou un de ses ingrédients, comme le prototype', async () => {

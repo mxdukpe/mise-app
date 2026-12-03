@@ -47,8 +47,10 @@ export type NearStore = {
   address: string;
   distance: number; // en mètres
   open: string; // « Ouvert · ferme à 20 h »
-  x: number; // position sur la carte illustrée, en % (démo)
+  x: number; // position sur la carte illustrée, en %
   y: number;
+  latitude?: number; // magasins réels (OpenStreetMap) : pour l'itinéraire
+  longitude?: number;
 };
 
 // Bilan d'une semaine terminée. `demo` : historique d'exemple chargé au premier lancement.
