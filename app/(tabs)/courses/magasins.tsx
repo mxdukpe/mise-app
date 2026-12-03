@@ -60,6 +60,7 @@ export default function MagasinsScreen() {
       setSelected(null);
       setStatus('ready');
     } catch (e) {
+      if (__DEV__) console.warn('[Magasins] recherche des magasins :', e);
       setFailure({ kind: 'magasins', detail: e instanceof Error ? e.message : String(e) });
       setStatus('error');
     }
@@ -78,6 +79,7 @@ export default function MagasinsScreen() {
       const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       await find({ latitude: coords.latitude, longitude: coords.longitude }, null);
     } catch (e) {
+      if (__DEV__) console.warn('[Magasins] position :', e);
       setFailure({ kind: 'position', detail: e instanceof Error ? e.message : String(e) });
       setStatus('error');
     }
@@ -114,9 +116,12 @@ export default function MagasinsScreen() {
         return;
       }
       await find({ latitude: place.latitude, longitude: place.longitude }, value);
-    } catch {
+    } catch (e) {
+      if (__DEV__) console.warn('[Magasins] recherche de la ville :', e);
       setStatus('city');
-      setCityError('Recherche de la ville impossible ici. Essaie depuis ton téléphone, ou utilise ta position.');
+      setCityError(
+        'Recherche de la ville impossible. Réessaie, ou utilise ta position.' + (__DEV__ ? ` Détail : ${e instanceof Error ? e.message : String(e)}` : ''),
+      );
     }
   };
 
