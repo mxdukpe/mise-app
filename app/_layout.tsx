@@ -21,6 +21,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { SnackbarProvider } from '../components/ui/Snackbar';
 import { AuthProvider, useAuth } from '../features/auth/AuthProvider';
 import { SyncProvider } from '../features/sync/SyncProvider';
+import { Reminders } from '../features/notifications/Reminders';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -87,6 +88,7 @@ function App({ signedIn }: { signedIn: boolean }) {
             <PlanningProvider>
               <SyncProvider>
                 <AppStack signedIn={signedIn} onboarded={!!settings?.onboardingDone} />
+                <Reminders />
               </SyncProvider>
             </PlanningProvider>
           </CatalogProvider>

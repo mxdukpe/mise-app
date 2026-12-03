@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AccessibilityInfo, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -8,6 +8,7 @@ import { useTheme } from '../ThemeProvider';
 import { STORES, StoreId } from '../data/model';
 import { resetLocalData } from '../db/reset';
 import { push } from '../features/sync/sync';
+import { askNotifications, notificationsAllowed, sendTestReminder } from '../features/notifications/notifications';
 import { useAuth } from '../features/auth/AuthProvider';
 import { useCatalog } from '../features/catalog/CatalogProvider';
 import { euro, listQty } from '../features/format';
@@ -59,6 +60,11 @@ export default function ReglagesScreen() {
   const { email, session, signOut, deleteAccount } = useAuth();
   const [busy, setBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  // Un rappel n'est « activé » que si iOS autorise les notifications de Mise.
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    notificationsAllowed().then(setAllowed).catch(() => setAllowed(false));
+  }, []);
   const [sheet, setSheet] = useState<SheetKind>(null);
   // Message à afficher une fois la feuille fermée (la snackbar de l'écran, pas celle de la feuille).
   const [after, setAfter] = useState<string | null>(null);
@@ -83,6 +89,27 @@ export default function ReglagesScreen() {
     }
     update(() => next);
   };
+  // Activer un rappel demande l'autorisation ; refusée, l'interrupteur reste coupé et on explique où l'activer.
+  const needPermission = async () => {
+    if (Platform.OS === 'web') {
+      show('Les rappels marchent dans l’app sur ton téléphone, pas sur le web');
+      return false;
+    }
+    const ok = await askNotifications();
+    setAllowed(ok);
+    if (!ok) show('Autorise les notifications de Mise dans les Réglages de l’iPhone', { label: 'Ouvrir', onPress: () => Linking.openSettings() });
+    return ok;
+  };
+  const setReminder = async (key: 'sunday' | 'cooking', on: boolean) => {
+    if (on && !(await needPermission())) return;
+    update((s) => ({ ...s, notifications: { ...s.notifications, [key]: on } }));
+  };
+  const testReminder = async () => {
+    if (!(await needPermission())) return;
+    await sendTestReminder();
+    show('Rappel test dans 5 secondes : tu peux quitter l’app');
+  };
+
   const dismissed = () => {
     if (after) show(after);
     setAfter(null);
@@ -143,18 +170,19 @@ export default function ReglagesScreen() {
               <SwitchRow
                 label="Rappel du dimanche"
                 support="Planifie ta semaine à 18 h"
-                value={settings.notifications.sunday}
-                onChange={(sunday) => update((s) => ({ ...s, notifications: { ...s.notifications, sunday } }))}
+                value={settings.notifications.sunday && allowed}
+                onChange={(on) => setReminder('sunday', on)}
               />
             </View>
             <View style={[{ backgroundColor: colors.surfaceContainerLowest, paddingHorizontal: spacing[4], paddingVertical: spacing[1] }]}>
               <SwitchRow
                 label="Rappel avant de cuisiner"
-                support="30 min avant chaque repas"
-                value={settings.notifications.cooking}
-                onChange={(cooking) => update((s) => ({ ...s, notifications: { ...s.notifications, cooking } }))}
+                support="30 min avant le repas du soir"
+                value={settings.notifications.cooking && allowed}
+                onChange={(on) => setReminder('cooking', on)}
               />
             </View>
+            <SettingRow icon="notifications-active" label="Envoyer un rappel test" onPress={testReminder} />
           </ListGroup>
         </Section>
 
