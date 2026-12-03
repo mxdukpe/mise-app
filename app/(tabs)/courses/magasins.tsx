@@ -208,6 +208,9 @@ export default function MagasinsScreen() {
         <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
           Recherche des supermarchés autour de toi…
         </Text>
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodySmall, styles.text, { color: colors.onSurfaceVariant }]}>
+          La première recherche d’un quartier peut prendre jusqu’à une minute.
+        </Text>
       </View>
     );
   } else if (status === 'error') {

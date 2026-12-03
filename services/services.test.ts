@@ -1,6 +1,10 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it, jest } from '@jest/globals';
 import { demoDiscover } from './discover';
 import { demoStores } from './stores';
+
+// Le vrai client Supabase ouvre une base SQLite au chargement : inutile (et impossible) dans Jest.
+// jest.mock est remonté avant les imports par Babel.
+jest.mock('./supabase', () => ({ supabase: {} }));
 
 describe('services de démo', () => {
   it('trie les magasins proches par distance', async () => {
