@@ -62,8 +62,12 @@ async function viaFunction(center: Point): Promise<Elements> {
     timer = setTimeout(() => reject(new Error('nearby-stores : délai dépassé')), FUNCTION_TIMEOUT);
   });
   try {
-    const call = supabase.functions.invoke('nearby-stores', { body: center }).then(({ data, error }) => {
-      if (error) throw new Error(`nearby-stores : ${error.message}`);
+    const call = supabase.functions.invoke('nearby-stores', { body: center }).then(async ({ data, error }) => {
+      if (error) {
+        // La fonction renvoie { error } avec le détail (quel service a échoué) : on le remonte.
+        const body = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        throw new Error(`nearby-stores : ${body?.error ?? error.message}`);
+      }
       return data as Elements;
     });
     return await Promise.race([call, timeout]);
