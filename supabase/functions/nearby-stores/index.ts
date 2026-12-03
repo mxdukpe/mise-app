@@ -1,6 +1,7 @@
 // Supermarchés autour d'un point, pour l'écran Magasins proches. Interroge Overpass (OpenStreetMap) en se présentant
-// comme le demande sa charte, et garde le résultat 7 jours par zone d'environ 1 km : une zone déjà cherchée répond
-// tout de suite, même quand Overpass est saturé. Réservé aux comptes connectés.
+// comme le demande sa charte ; s'il est en panne, Nominatim (le moteur de recherche d'OpenStreetMap, autre service).
+// Le résultat est gardé 7 jours par zone d'environ 1 km : une zone déjà cherchée répond tout de suite, même quand
+// OpenStreetMap est saturé. Réservé aux comptes connectés.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
@@ -20,7 +21,7 @@ async function overpass(lat: number, lon: number): Promise<Element[]> {
     try {
       const res = await fetch(`${server}?data=${encodeURIComponent(query)}`, {
         headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
-        signal: AbortSignal.timeout(50_000),
+        signal: AbortSignal.timeout(18_000),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -38,7 +39,57 @@ async function overpass(lat: number, lon: number): Promise<Element[]> {
       errors.push(`${new URL(server).host} : ${e instanceof Error ? e.message : String(e)}`);
     }
   }
+  // Overpass en panne (ça arrive la nuit) : Nominatim, limité à 40 résultats, suffit pour un quartier.
+  try {
+    return await nominatim(lat, lon);
+  } catch (e) {
+    errors.push(`nominatim : ${e instanceof Error ? e.message : String(e)}`);
+  }
   throw new Error(errors.join(' · '));
+}
+
+type Place = {
+  osm_id: number;
+  osm_type: string;
+  lat: string;
+  lon: string;
+  category?: string;
+  type?: string;
+  name?: string;
+  address?: Record<string, string>;
+  extratags?: Record<string, string>;
+};
+
+async function nominatim(lat: number, lon: number): Promise<Element[]> {
+  const d = 0.05; // environ 5 km autour du point
+  const params = new URLSearchParams({
+    q: 'supermarket',
+    format: 'jsonv2',
+    viewbox: `${lon - d},${lat + d},${lon + d},${lat - d}`,
+    bounded: '1',
+    limit: '40',
+    addressdetails: '1',
+    extratags: '1',
+  });
+  const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`, {
+    headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const places: Place[] = await res.json();
+  return places
+    .filter((p) => p.category === 'shop' && p.type === 'supermarket')
+    .map((p) => {
+      const tags: Record<string, string> = {};
+      const set = (k: string, v?: string) => v && (tags[k] = v);
+      set('name', p.name || p.extratags?.brand);
+      set('brand', p.extratags?.brand);
+      set('opening_hours', p.extratags?.opening_hours);
+      set('addr:housenumber', p.address?.house_number);
+      set('addr:street', p.address?.road);
+      set('addr:city', p.address?.city ?? p.address?.town ?? p.address?.village);
+      return { id: p.osm_id, type: p.osm_type, lat: Number(p.lat), lon: Number(p.lon), tags };
+    });
 }
 
 Deno.serve(async (req) => {
@@ -63,7 +114,8 @@ Deno.serve(async (req) => {
 
   try {
     const elements = await overpass(lat, lon);
-    await admin.from('store_cache').upsert({ area, elements, fetched_at: new Date().toISOString() });
+    // Un résultat vide n'est pas gardé : ce peut être une panne silencieuse, on réessaiera.
+    if (elements.length) await admin.from('store_cache').upsert({ area, elements, fetched_at: new Date().toISOString() });
     return json({ elements, cached: false });
   } catch (e) {
     // Overpass en panne : un vieux résultat vaut mieux que rien.
