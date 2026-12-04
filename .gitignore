@@ -59,3 +59,7 @@ AGENTS.md
 
 # Système
 *.log
+
+# Playwright (test de bout en bout)
+/test-results/
+/playwright-report/
