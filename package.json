@@ -54,7 +54,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "test:rls": "node --env-file=.env.test node_modules/jest/bin/jest.js -c jest.rls.config.js"
+    "test:rls": "node --env-file=.env.test node_modules/jest/bin/jest.js -c jest.rls.config.js",
+    "test:e2e": "playwright test"
   },
   "private": true,
   "jest": {
@@ -64,7 +65,8 @@
     ],
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/supabase/"
+      "/supabase/",
+      "/e2e/"
     ]
   }
 }
