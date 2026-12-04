@@ -27,3 +27,19 @@ Le rôle `anon` (sans connexion) n'a aucun droit. La suppression d'un compte eff
 ## Clés
 
 Seules l'URL du projet et la clé publique (`sb_publishable_…`) vont dans l'app, par `.env`. La clé secrète ne quitte jamais Supabase : seules les Edge Functions s'en servent.
+
+## Supermarchés importés (`osm_store`)
+
+OpenStreetMap bloque les serveurs cloud (overpass-api.de répond 406 et Nominatim 403 depuis Supabase) : `nearby-stores`
+répond donc d'abord depuis la table `osm_store`, remplie une fois avec les supermarchés d'Île-de-France (2 520 le
+2026-12-04). Pour la remettre à jour, depuis un ordinateur perso, dans `mise-app/` :
+
+```sh
+mkdir -p ../import && curl -A 'Mise/1.0 (student meal-planning app; https://github.com/mxdukpe/mise-app)' --get \
+  --data-urlencode 'data=[out:json][timeout:180];nwr["shop"="supermarket"](48.12,1.44,49.24,3.56);out center tags;' \
+  https://overpass-api.de/api/interpreter -o ../import/supermarches-idf.json
+node scripts/osm-vers-sql.mjs ../import/supermarches-idf.json > ../import/import.sql
+pbcopy < ../import/import.sql   # puis coller dans l'éditeur SQL de Supabase et lancer
+```
+
+Données © contributeurs OpenStreetMap, licence ODbL (mention affichée sous la liste des magasins).
