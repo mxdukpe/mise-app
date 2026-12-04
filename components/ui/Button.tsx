@@ -16,6 +16,7 @@ export type ButtonProps = {
   disabled?: boolean;
   block?: boolean;
   style?: StyleProp<ViewStyle>;
+  testID?: string; // pour le test de bout en bout (Maestro), quand le texte ne suffit pas
 };
 
 // Bouton en pilule (mi-btn) : à la pression il rétrécit à 96 % et passe en shape.md.
@@ -30,6 +31,7 @@ export function Button({
   disabled,
   block,
   style,
+  testID,
 }: ButtonProps) {
   const { colors, type, shape, size, spacing } = useTheme();
   const press = usePressShape(shape.full, shape.md);
@@ -55,6 +57,7 @@ export function Button({
   const slop = Math.max(0, (size.tapMin - height) / 2);
   return (
     <AnimatedPressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={hint}

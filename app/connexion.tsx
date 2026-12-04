@@ -77,6 +77,7 @@ export default function ConnexionScreen() {
           <View style={{ gap: spacing[4] }}>
             <TextField
               label="E-mail"
+              testID="email"
               value={email}
               onChangeText={setEmail}
               placeholder="prenom@mail.fr"
@@ -91,6 +92,7 @@ export default function ConnexionScreen() {
             <TextField
               ref={passwordRef}
               label="Mot de passe"
+              testID="mot-de-passe"
               value={password}
               onChangeText={setPassword}
               secureTextEntry

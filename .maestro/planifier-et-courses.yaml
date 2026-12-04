@@ -1,0 +1,61 @@
+# Test de bout en bout : une utilisatrice crée un compte, planifie un repas, le retrouve dans sa liste de courses,
+# puis supprime son compte (le test ne laisse rien derrière lui dans Supabase).
+#
+# Dans Expo Go sur le simulateur iOS, avec `npx expo start` lancé dans un autre terminal :
+#   maestro test .maestro/planifier-et-courses.yaml
+# Avec un build installé (étape 8) : remplacer appId par l'identifiant de l'app et retirer `openLink`.
+appId: host.exp.Exponent
+env:
+  APP_URL: exp://127.0.0.1:8081
+---
+- launchApp:
+    clearState: true
+- openLink: ${APP_URL}
+
+# Un compte neuf à chaque passage : e-mail unique, mot de passe de test (rien de réel).
+- evalScript: ${output.email = 'e2e-' + Date.now() + '@mise-test.fr'}
+- extendedWaitUntil:
+    visible: "Crée ton compte"
+    timeout: 90000 # premier chargement du bundle
+- tapOn:
+    id: "email"
+- inputText: ${output.email}
+- tapOn:
+    id: "mot-de-passe"
+- inputText: "MiseTest-2026"
+- hideKeyboard
+- tapOn: "Créer mon compte"
+
+# Onboarding : on garde les réglages par défaut.
+- extendedWaitUntil:
+    visible: "Passer"
+    timeout: 20000
+- tapOn: "Passer"
+
+# Semaine vide : choisir soi-même une recette pour un créneau.
+- extendedWaitUntil:
+    visible: "Ta semaine est vide"
+    timeout: 20000
+- tapOn: "Choisir moi-même"
+- assertVisible: "Choisir une recette"
+- tapOn: "Curry de pois chiches.*"
+- assertVisible: ".*Curry de pois chiches, 25 minutes.*"
+
+# La liste de courses contient ses ingrédients.
+- tapOn: "Générer ma liste de courses"
+- extendedWaitUntil:
+    visible: ".*Pois chiches \\(boîte\\).*"
+    timeout: 10000
+
+# Nettoyage : supprimer le compte depuis les Réglages.
+- tapOn: "Semaine"
+- tapOn: "Réglages"
+- scrollUntilVisible:
+    element: "Supprimer mon compte"
+    direction: DOWN
+- tapOn: "Supprimer mon compte"
+- tapOn:
+    id: "confirmer-suppression"
+- extendedWaitUntil:
+    visible: "Crée ton compte"
+    timeout: 20000

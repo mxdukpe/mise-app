@@ -27,6 +27,7 @@ type Props = {
   autoCapitalize?: TextInputProps['autoCapitalize'];
   returnKeyType?: TextInputProps['returnKeyType'];
   ref?: React.Ref<React.ComponentRef<typeof TextInput>>;
+  testID?: string; // pour le test de bout en bout (Maestro)
 };
 
 // Champ rempli (mi-field) : libellé au-dessus, fond surfaceContainerHigh, trait du bas outline → primary au focus,
@@ -50,6 +51,7 @@ export function TextField({
   autoCapitalize,
   returnKeyType,
   ref,
+  testID,
 }: Props) {
   const { colors, type, shape, spacing, fonts } = useTheme();
   const reduced = useReduceMotion();
@@ -85,6 +87,7 @@ export function TextField({
       >
         <TextInput
           ref={ref}
+          testID={testID}
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}

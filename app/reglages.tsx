@@ -305,7 +305,7 @@ export default function ReglagesScreen() {
           </Text>
         ) : null}
         <View style={{ gap: spacing[2] }}>
-          <Button label={busy ? 'Suppression…' : 'Supprimer mon compte'} variant="error" icon="delete-forever" size="m" block disabled={busy} onPress={confirmDelete} />
+          <Button label={busy ? 'Suppression…' : 'Supprimer mon compte'} testID="confirmer-suppression" variant="error" icon="delete-forever" size="m" block disabled={busy} onPress={confirmDelete} />
           <Button label="Annuler" variant="text" size="m" block disabled={busy} onPress={() => close()} />
         </View>
       </Sheet>
