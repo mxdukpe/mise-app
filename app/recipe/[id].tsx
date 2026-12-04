@@ -15,7 +15,10 @@ import { Tag } from '../../components/ui/Tag';
 import { entering, useReduceMotion } from '../../components/ui/motion';
 import { usePlanning } from '../../features/planning/planningStore';
 import { DAYS, dayIndex, dayTitle, findMeal, fromWeekKey } from '../../features/planning/week';
-import { BODY_SCALE, TITLE_SCALE } from '../../components/ui/TopAppBar';
+import { BODY_SCALE, TITLE_SCALE, TopAppBar } from '../../components/ui/TopAppBar';
+import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
+import { OfflineBanner } from '../../components/ui/OfflineBanner';
+import { applyForced, retry, useForcedState } from '../../features/dev/forcedState';
 
 const HERO_HEIGHT = 216;
 const FLOWER = 200;
@@ -33,8 +36,10 @@ export default function RecipeDetailScreen() {
   // En très grande taille de texte : statistiques l'une sous l'autre.
   const stacked = useWindowDimensions().fontScale >= 1.5;
   const { plan, slots, assign, weekStart } = usePlanning();
-  const { findRecipe, inLibrary, saveRecipe, ingredients, store, recipeCost, portionCost } = useCatalog();
+  const { status, reload, findRecipe, inLibrary, saveRecipe, ingredients, store, recipeCost, portionCost } = useCatalog();
   const recipe = findRecipe(id);
+  // Contenu, chargement, introuvable (vide) ou erreur (l'état peut être forcé en développement, pour les captures).
+  const view = applyForced(status === 'ready' ? (recipe ? 'ready' : 'empty') : status, useForcedState());
   const [message, setMessage] = useState<string | null>(null);
 
   const say = (text: string) => {
@@ -63,10 +68,28 @@ export default function RecipeDetailScreen() {
     say(`${recipe.name} est dans tes recettes`);
   };
 
-  if (!recipe) {
+  if (view !== 'ready' || !recipe) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>
-        <EmptyState tone="error" title="Recette introuvable" text="Elle a peut-être été supprimée." action={{ label: 'Retour aux recettes', icon: 'arrow-back', onPress: () => router.back() }} />
+      <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.surface, paddingHorizontal: spacing[3] }}>
+        <TopAppBar title="Recette" onBack={() => router.back()} />
+        <View style={styles.stateWrap}>
+          {view === 'loading' ? (
+            <LoadingIndicator label="Chargement de la recette" />
+          ) : view === 'error' ? (
+            <EmptyState
+              tone="error"
+              title="Impossible d’ouvrir la recette"
+              text="Elle est toujours enregistrée sur ton téléphone. Réessaie."
+              action={{ label: 'Réessayer', icon: 'refresh', onPress: retry(reload) }}
+            />
+          ) : (
+            <EmptyState
+              title="Recette introuvable"
+              text="Elle a peut-être été supprimée, ou pas encore synchronisée."
+              action={{ label: 'Retour aux recettes', icon: 'arrow-back', onPress: () => router.back() }}
+            />
+          )}
+        </View>
       </SafeAreaView>
     );
   }
@@ -109,6 +132,7 @@ export default function RecipeDetailScreen() {
         </View>
 
         <Animated.View entering={entering(1, reduced)} style={{ padding: spacing[4], gap: spacing[4] }}>
+          <OfflineBanner />
           <View style={[!stacked && styles.inline, { gap: spacing[2] }]}>
             <Stat value={`${recipe.time} min`} label="préparation" spoken={`${recipe.time} minutes de préparation`} stacked={stacked} />
             <Stat value={String(recipe.servings)} label="portions" spoken={`${recipe.servings} portions`} stacked={stacked} />
@@ -208,6 +232,7 @@ function Stat({ value, label, spoken, stacked }: { value: string; label: string;
 }
 
 const styles = StyleSheet.create({
+  stateWrap: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   hero: { overflow: 'hidden', justifyContent: 'flex-end' },
   decor: { position: 'absolute', right: -56 },
   flower: { width: FLOWER, height: FLOWER },

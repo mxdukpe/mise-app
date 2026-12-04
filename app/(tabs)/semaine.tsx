@@ -33,6 +33,7 @@ import { DaySelector } from '../../components/DaySelector';
 import { MealChoice, MealSheet } from '../../components/sheets/MealSheet';
 import { PickRecipeSheet, SlotTarget } from '../../components/sheets/PickRecipeSheet';
 import { OfflineBanner } from '../../components/ui/OfflineBanner';
+import { applyForced, retry, useForcedState } from '../../features/dev/forcedState';
 
 // Semaine (04 vide, 05 remplie) : budget, barre des jours, jour choisi et lendemain, « Générer ma liste » en bas.
 // Appui long sur un repas : feuille 05b pour le remplacer ou le retirer.
@@ -52,7 +53,9 @@ export default function SemaineScreen() {
     restoreRef.current = restore;
   }, [restore]);
 
-  const ready = status === 'ready' && !isEmpty;
+  // Contenu, chargement, vide ou erreur (l'état peut être forcé en développement, pour les captures).
+  const view = applyForced(status === 'ready' ? (isEmpty ? 'empty' : 'ready') : status, useForcedState());
+  const ready = view === 'ready';
   // La snackbar passe au-dessus de la barre « Générer ma liste » quand elle est affichée, comme le prototype.
   const bottomBar = spacing[3] * 2 + size.buttonM;
   useSnackbarAnchor(size.navBar + (ready ? bottomBar : 0));
@@ -76,22 +79,22 @@ export default function SemaineScreen() {
   };
 
   let body: React.ReactNode;
-  if (status === 'loading') {
+  if (view === 'loading') {
     body = (
       <View style={[styles.center, { paddingVertical: spacing[12] }]}>
         <LoadingIndicator label="Chargement de ta semaine" />
       </View>
     );
-  } else if (status === 'error') {
+  } else if (view === 'error') {
     body = (
       <EmptyState
         tone="error"
         title="Impossible d’afficher ta semaine"
         text="Tes repas sont toujours enregistrés sur ton téléphone. Réessaie."
-        action={{ label: 'Réessayer', icon: 'refresh', onPress: reload }}
+        action={{ label: 'Réessayer', icon: 'refresh', onPress: retry(reload) }}
       />
     );
-  } else if (isEmpty) {
+  } else if (view === 'empty') {
     body = (
       <View style={[styles.flex, styles.centerY]}>
         <EmptyState
@@ -160,7 +163,7 @@ export default function SemaineScreen() {
           actions={[{ icon: 'tune', label: 'Réglages', onPress: () => router.push('/reglages') }]}
         />
         <OfflineBanner />
-        {status === 'ready' ? (
+        {view === 'ready' || view === 'empty' ? (
           <View style={[elevation.level1, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}>
             <View style={styles.between}>
               <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Coût prévu · {plannedMeals(plan).length} repas</Text>

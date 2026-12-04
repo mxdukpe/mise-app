@@ -14,6 +14,10 @@ import { ExpressiveShape } from '../../../components/ui/ExpressiveShape';
 import { RecipeCard } from '../../../components/ui/RecipeCard';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { TITLE_SCALE, TopAppBar } from '../../../components/ui/TopAppBar';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { LoadingIndicator } from '../../../components/ui/LoadingIndicator';
+import { OfflineBanner } from '../../../components/ui/OfflineBanner';
+import { applyForced, retry, useForcedState } from '../../../features/dev/forcedState';
 
 const CLOVER = 150;
 const CHEAP = 2; // « Moins de 2 € » la portion
@@ -26,6 +30,10 @@ export default function DecouvrirScreen() {
   const router = useRouter();
   const { inLibrary, saveRecipe, showIdeas, portionCost } = useCatalog();
   const [ideas, setIdeas] = useState<Recipe[]>([]);
+  // Résultat de la dernière recherche : rien encore (chargement), prêt ou en erreur. Pendant une nouvelle recherche,
+  // les idées précédentes restent affichées.
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
 
   const [query, setQuery] = useState('');
   const [cheap, setCheap] = useState(true);
@@ -34,20 +42,26 @@ export default function DecouvrirScreen() {
 
   useEffect(() => {
     let active = true;
-    discoverService.search(query).then((found) => {
-      if (!active) return;
-      setIdeas(found);
-      showIdeas(found); // pour ouvrir leur fiche
-    });
+    discoverService
+      .search(query)
+      .then((found) => {
+        if (!active) return;
+        setIdeas(found);
+        showIdeas(found); // pour ouvrir leur fiche
+        setStatus('ready');
+      })
+      .catch(() => active && setStatus('error'));
     return () => {
       active = false;
     };
-  }, [query, showIdeas]);
+  }, [query, showIdeas, attempt]);
 
   const list = useMemo(
     () => ideas.filter((r) => (!cheap || portionCost(r) < CHEAP) && (!vege || r.tags.includes('végé')) && (!quick || r.time < QUICK)),
     [ideas, cheap, vege, quick, portionCost],
   );
+  // Contenu, chargement, aucun résultat ou erreur (l'état peut être forcé en développement, pour les captures).
+  const view = applyForced(status === 'ready' ? (list.length ? 'ready' : 'empty') : status, useForcedState());
   const featured = list.find((r) => r.featured);
   const rest = list.filter((r) => r !== featured);
 
@@ -64,6 +78,7 @@ export default function DecouvrirScreen() {
           subtitle="Des idées venues d’ailleurs, à importer"
           onBack={() => router.back()}
         />
+        <OfflineBanner />
         <SearchBar value={query} onChangeText={setQuery} placeholder="Un ingrédient, un plat…" label="Rechercher parmi les idées" />
         <ScrollView
           horizontal
@@ -79,7 +94,7 @@ export default function DecouvrirScreen() {
           Exemples enregistrés dans l’app : la recherche en ligne arrivera plus tard.
         </Text>
 
-        {featured ? (
+        {view === 'ready' && featured ? (
           <View style={[styles.featured, { backgroundColor: colors.secondaryContainer, borderRadius: shape.xl, padding: spacing[5], gap: spacing[2] }]}>
             <View style={styles.clover} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <ExpressiveShape name="clover" size={CLOVER} color={colors.secondary} />
@@ -109,10 +124,35 @@ export default function DecouvrirScreen() {
           </View>
         ) : null}
 
-        {list.length === 0 ? (
-          <Text style={[type.bodyMedium, styles.center, { color: colors.onSurfaceVariant, paddingVertical: spacing[6] }]}>
-            Rien trouvé. Essaie un ingrédient que tu as déjà ou retire un filtre.
-          </Text>
+        {view === 'loading' ? (
+          <View style={[styles.centerBox, { paddingVertical: spacing[12] }]}>
+            <LoadingIndicator label="Recherche des idées" />
+          </View>
+        ) : view === 'error' ? (
+          <EmptyState
+            tone="error"
+            title="Impossible de charger les idées"
+            text="Le service de recettes ne répond pas. Réessaie dans un instant."
+            action={{ label: 'Réessayer', icon: 'refresh', onPress: retry(() => {
+              setStatus('loading');
+              setAttempt((n) => n + 1);
+            }) }}
+          />
+        ) : view === 'empty' ? (
+          <EmptyState
+            title="Rien trouvé"
+            text="Essaie un ingrédient que tu as déjà, ou retire un filtre."
+            action={{
+              label: 'Tout afficher',
+              icon: 'filter-list-off',
+              onPress: () => {
+                setQuery('');
+                setCheap(false);
+                setVege(false);
+                setQuick(false);
+              },
+            }}
+          />
         ) : (
           <View style={{ gap: spacing[2] }}>
             {rest.map((r, i) => (
@@ -131,5 +171,5 @@ const styles = StyleSheet.create({
   featuredTitle: { maxWidth: 220 },
   clover: { position: 'absolute', right: -24, top: -20 },
   row: { flexDirection: 'row', alignItems: 'center' },
-  center: { textAlign: 'center' },
+  centerBox: { alignItems: 'center' },
 });

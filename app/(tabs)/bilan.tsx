@@ -15,6 +15,8 @@ import { WavyProgress } from '../../components/ui/WavyProgress';
 import { useReduceMotion } from '../../components/ui/motion';
 import { WeekChart } from '../../components/WeekChart';
 import { OfflineBanner } from '../../components/ui/OfflineBanner';
+import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
+import { applyForced, retry, useForcedState } from '../../features/dev/forcedState';
 
 const SUN = 150;
 const MEAL_BLOCK = 12;
@@ -29,7 +31,7 @@ export default function BilanScreen() {
   useSnackbarAnchor(size.navBar);
   const router = useRouter();
   const reduced = useReduceMotion();
-  const { plan, weekCost, weeklyBudget, weekStart } = usePlanning();
+  const { status, reload, plan, weekCost, weeklyBudget, weekStart } = usePlanning();
 
   const monday = fromWeekKey(weekStart);
   const planned = plannedMeals(plan).length;
@@ -44,17 +46,31 @@ export default function BilanScreen() {
   }, [reduced, numScale, springs]);
   const numAnimStyle = useAnimatedStyle(() => ({ transform: [{ scale: numScale.value }] }));
 
-  if (planned === 0) {
+  // Contenu, chargement, vide ou erreur (l'état peut être forcé en développement, pour les captures).
+  const view = applyForced(status === 'ready' ? (planned ? 'ready' : 'empty') : status, useForcedState());
+
+  if (view !== 'ready') {
     return (
       <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
         <TopAppBar title="Bilan" subtitle={`Semaine du ${weekRange(monday)}`} />
         <OfflineBanner style={{ marginHorizontal: spacing[4] }} />
         <View style={styles.emptyWrap}>
-          <EmptyState
-            title="Pas encore de bilan"
-            text="Planifie des repas cette semaine : tu verras ici ce que tu as préparé et ton budget."
-            action={{ label: 'Planifier ma semaine', icon: 'calendar-month', onPress: () => router.navigate('/semaine') }}
-          />
+          {view === 'loading' ? (
+            <LoadingIndicator label="Chargement du bilan" />
+          ) : view === 'error' ? (
+            <EmptyState
+              tone="error"
+              title="Impossible d’afficher ton bilan"
+              text="Ton planning est toujours enregistré sur ton téléphone. Réessaie."
+              action={{ label: 'Réessayer', icon: 'refresh', onPress: retry(reload) }}
+            />
+          ) : (
+            <EmptyState
+              title="Pas encore de bilan"
+              text="Planifie des repas cette semaine : tu verras ici ce que tu as préparé et ton budget."
+              action={{ label: 'Planifier ma semaine', icon: 'calendar-month', onPress: () => router.navigate('/semaine') }}
+            />
+          )}
         </View>
       </SafeAreaView>
     );

@@ -7,6 +7,7 @@ import { useCatalog } from '../catalog/CatalogProvider';
 import { usePlanning } from '../planning/planningStore';
 import { useSettings } from '../settings/SettingsProvider';
 import { pendingCount, pull, push } from './sync';
+import { useForcedState } from '../dev/forcedState';
 
 // Toutes les 10 s, s'il y a des changements à envoyer.
 const PUSH_EVERY = 10_000;
@@ -82,3 +83,10 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
 }
 
 export const useSync = () => useContext(SyncContext);
+
+// Hors ligne pour l'interface : le vrai état du réseau, ou l'état forcé en développement.
+export function useOffline() {
+  const { offline } = useSync();
+  const forced = useForcedState();
+  return offline || forced === 'offline';
+}

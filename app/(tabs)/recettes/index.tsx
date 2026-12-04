@@ -14,6 +14,7 @@ import { SearchBar } from '../../../components/ui/SearchBar';
 import { useSnackbarAnchor } from '../../../components/ui/Snackbar';
 import { TopAppBar } from '../../../components/ui/TopAppBar';
 import { OfflineBanner } from '../../../components/ui/OfflineBanner';
+import { applyForced, retry, useForcedState } from '../../../features/dev/forcedState';
 
 const FILTERS: { id: string; label: string }[] = [
   { id: 'toutes', label: 'Toutes' },
@@ -34,7 +35,7 @@ export default function RecipesScreen() {
   const [isExtended, setIsExtended] = useState(true);
 
   // Le carnet vient de SQLite : chargement, erreur, vide (aucune recette) ou liste, suivie en direct.
-  const state = status === 'ready' ? (library.length ? 'success' : 'empty') : status;
+  const state = applyForced(status === 'ready' ? (library.length ? 'success' : 'empty') : status, useForcedState());
   const isMine = (r: Recipe) => r.source === 'perso';
 
   const visible = useMemo(() => {
@@ -55,7 +56,7 @@ export default function RecipesScreen() {
         subtitle={hasList ? `${shown.length} recettes${mine ? ` · ${mine} à toi` : ''}` : undefined}
         actions={[{ icon: 'travel-explore', label: 'Découvrir des recettes', onPress: () => router.push('/recettes/decouvrir') }]}
       />
-        <OfflineBanner />
+      <OfflineBanner />
 
       <SearchBar value={query} onChangeText={setQuery} placeholder="Pois chiches, pâtes, 15 min…" label="Rechercher une recette" />
       <ScrollView
@@ -100,7 +101,7 @@ export default function RecipesScreen() {
           tone="error"
           title="Impossible de charger les recettes"
           text="Elles sont toujours enregistrées sur ton téléphone. Réessaie."
-          action={{ label: 'Réessayer', icon: 'refresh', onPress: reload }}
+          action={{ label: 'Réessayer', icon: 'refresh', onPress: retry(reload) }}
         />
       </View>
     );

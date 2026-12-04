@@ -2,13 +2,13 @@ import React from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
-import { useSync } from '../../features/sync/SyncProvider';
+import { useOffline } from '../../features/sync/SyncProvider';
 import { BODY_SCALE } from './TopAppBar';
 
 // Bandeau « Hors ligne » des écrans de données : l'app marche, les changements partent au retour du réseau.
 export function OfflineBanner({ style }: { style?: StyleProp<ViewStyle> }) {
   const { colors, type, shape, spacing } = useTheme();
-  const { offline } = useSync();
+  const offline = useOffline();
   if (!offline) return null;
   return (
     <View

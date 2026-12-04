@@ -9,7 +9,9 @@ import { NearStore, StoreId } from '../../../data/model';
 import { distance, walkMinutes } from '../../../features/format';
 import { useSettings } from '../../../features/settings/SettingsProvider';
 import { Point } from '../../../features/stores/geo';
-import { useSync } from '../../../features/sync/SyncProvider';
+import { useOffline } from '../../../features/sync/SyncProvider';
+import { OfflineBanner } from '../../../components/ui/OfflineBanner';
+import { setForcedState, useForcedState } from '../../../features/dev/forcedState';
 import { storesService } from '../../../services/stores';
 import { Button } from '../../../components/ui/Button';
 import { Chip } from '../../../components/ui/Chip';
@@ -35,7 +37,8 @@ export default function MagasinsScreen() {
   useSnackbarAnchor(size.navBar);
   const router = useRouter();
   const { show } = useSnackbar();
-  const { offline } = useSync();
+  const offline = useOffline();
+  const forced = useForcedState();
   const { settings, update } = useSettings();
   const [status, setStatus] = useState<Status>(lastSearch ? 'ready' : 'checking');
   const [search, setSearch] = useState<Search | null>(lastSearch);
@@ -146,20 +149,30 @@ export default function MagasinsScreen() {
   };
 
   // Magasin de la liste : celui choisi avec « Faire mes courses ici », sinon le plus proche de l'enseigne courante.
-  const stores = search?.stores ?? [];
+  // État forcé en développement (captures) : « vide » montre la recherche sans magasin.
+  const stores = forced === 'empty' ? [] : (search?.stores ?? []);
   const homeId =
     stores.find((s) => s.id === settings?.homeStore && s.brand === settings?.currentStore)?.id ?? stores.find((s) => s.brand === settings?.currentStore)?.id ?? null;
   const shown = filter === 'all' ? stores : stores.filter((s) => isMine(s.brand));
   const mineCount = stores.filter((s) => isMine(s.brand)).length;
+  // Hors ligne sans résultat déjà affiché : la recherche a besoin d'internet, on le dit tout de suite.
+  const view: Status =
+    forced === 'loading' || forced === 'error' ? forced : offline && !search && status !== 'city' && status !== 'checking' ? 'error' : status;
+  const again = () => {
+    setForcedState(null);
+    if (search) find(search.center, search.city);
+    else locate();
+  };
+
   const subtitle =
-    status === 'ready'
+    view === 'ready'
       ? `${filter === 'all' ? `${stores.length} supermarché${stores.length > 1 ? 's' : ''}` : `${mineCount} de tes magasins`} à moins de 4 km${search?.city ? ` de ${search.city}` : ''}`
       : 'Pour savoir où faire tes courses';
 
   let body: React.ReactNode;
-  if (status === 'checking') {
+  if (view === 'checking') {
     body = null;
-  } else if (status === 'ask') {
+  } else if (view === 'ask') {
     body = (
       <View style={[styles.centered, { gap: spacing[3], paddingVertical: spacing[4], paddingHorizontal: spacing[2] }]}>
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -175,7 +188,7 @@ export default function MagasinsScreen() {
         <Button label="Saisir une ville à la place" variant="text" onPress={() => setStatus('city')} />
       </View>
     );
-  } else if (status === 'city') {
+  } else if (view === 'city') {
     body = (
       <View style={{ gap: spacing[4] }}>
         {denied ? (
@@ -201,7 +214,7 @@ export default function MagasinsScreen() {
         </View>
       </View>
     );
-  } else if (status === 'loading') {
+  } else if (view === 'loading') {
     body = (
       <View style={[styles.centered, { gap: spacing[3], paddingVertical: spacing[12] }]}>
         <LoadingIndicator label="Recherche des magasins" />
@@ -213,12 +226,12 @@ export default function MagasinsScreen() {
         </Text>
       </View>
     );
-  } else if (status === 'error') {
-    body = offline ? (
+  } else if (view === 'error') {
+    body = offline && forced !== 'error' ? (
       <EmptyState
         title="Pas de réseau"
         text="La recherche des magasins a besoin d’internet. Ta liste de courses, elle, marche hors ligne."
-        action={{ label: 'Réessayer', icon: 'refresh', onPress: () => (search ? find(search.center, search.city) : locate()) }}
+        action={{ label: 'Réessayer', icon: 'refresh', onPress: again }}
       />
     ) : (
       <EmptyState
@@ -229,13 +242,14 @@ export default function MagasinsScreen() {
             ? 'Ton téléphone n’a pas donné ta position. Vérifie que le service de localisation est activé, ou saisis une ville.'
             : 'Le service OpenStreetMap ne répond pas. Réessaie dans un instant.') + (__DEV__ && failure ? `\n\nDétail : ${failure.detail}` : '')
         }
-        action={{ label: 'Réessayer', icon: 'refresh', onPress: () => (search ? find(search.center, search.city) : locate()) }}
+        action={{ label: 'Réessayer', icon: 'refresh', onPress: again }}
         secondary={{ label: 'Saisir une ville', onPress: () => setStatus('city') }}
       />
     );
   } else {
     body = (
       <View style={{ gap: spacing[4] }}>
+        <OfflineBanner />
         {listOnly ? null : (
           <StoreMap stores={shown} mine={isMine} selected={selected} onSelect={(id) => setSelected((cur) => (cur === id ? null : id))} onLocate={locate} />
         )}
@@ -283,7 +297,7 @@ export default function MagasinsScreen() {
           title="Magasins proches"
           subtitle={subtitle}
           onBack={() => router.back()}
-          actions={status === 'ready' ? [{ icon: listOnly ? 'map' : 'list', label: listOnly ? 'Afficher la carte' : 'Afficher en liste', onPress: () => setListOnly((v) => !v) }] : []}
+          actions={view === 'ready' ? [{ icon: listOnly ? 'map' : 'list', label: listOnly ? 'Afficher la carte' : 'Afficher en liste', onPress: () => setListOnly((v) => !v) }] : []}
         />
         {body}
       </ScrollView>

@@ -26,6 +26,15 @@ import { useSnackbar, useSnackbarAnchor } from '../components/ui/Snackbar';
 import { SwitchRow } from '../components/ui/SwitchRow';
 import { BODY_SCALE, TopAppBar } from '../components/ui/TopAppBar';
 import { IconName } from '../components/ui/motion';
+import { DEV_TOOLS, ForcedState, setForcedState, useForcedState } from '../features/dev/forcedState';
+
+const FORCED: { value: ForcedState | null; label: string }[] = [
+  { value: null, label: 'Normal' },
+  { value: 'loading', label: 'Chargement' },
+  { value: 'empty', label: 'Vide' },
+  { value: 'error', label: 'Erreur' },
+  { value: 'offline', label: 'Hors ligne' },
+];
 
 type SheetKind = 'budget' | 'meals' | 'portions' | 'stores' | 'prices' | 'delete' | null;
 
@@ -50,6 +59,7 @@ const ROW_MIN_HEIGHT = 56; // ligne de liste M3 à une ligne, comme SwitchRow
 // Chaque ligne de « Planification » ouvre une feuille ; un changement est enregistré tout de suite.
 export default function ReglagesScreen() {
   const { colors, type, shape, spacing, mode, setMode } = useTheme();
+  const forced = useForcedState();
   useSnackbarAnchor(0);
   const router = useRouter();
   const { show } = useSnackbar();
@@ -196,6 +206,19 @@ export default function ReglagesScreen() {
             <SettingRow icon="download" label="Exporter mes données" onPress={exportData} />
           </ListGroup>
         </Section>
+
+        {DEV_TOOLS ? (
+          <Section title="Développement">
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant, paddingHorizontal: spacing[1] }]}>
+              Forcer l’état des écrans de données, pour les captures. Absent du build.
+            </Text>
+            <View accessibilityRole="radiogroup" accessibilityLabel="État forcé des écrans" style={[styles.forced, { gap: spacing[2] }]}>
+              {FORCED.map((f) => (
+                <Chip key={f.label} label={f.label} selected={forced === f.value} onPress={() => setForcedState(f.value)} />
+              ))}
+            </View>
+          </Section>
+        ) : null}
 
         <Section title="Compte">
           {email ? (
@@ -399,6 +422,7 @@ function Stepper({ value, label, less, more }: { value: string; label: string; l
 }
 
 const styles = StyleSheet.create({
+  forced: { flexDirection: 'row', flexWrap: 'wrap' },
   flex: { flex: 1 },
   upper: { textTransform: 'uppercase' },
   row: { flexDirection: 'row', alignItems: 'center' },

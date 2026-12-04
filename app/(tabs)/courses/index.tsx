@@ -23,6 +23,7 @@ import { WavyProgress } from '../../../components/ui/WavyProgress';
 import { useCountUp } from '../../../components/ui/motion';
 import { PriceSheet } from '../../../components/sheets/PriceSheet';
 import { OfflineBanner } from '../../../components/ui/OfflineBanner';
+import { applyForced, retry, useForcedState } from '../../../features/dev/forcedState';
 
 export default function CoursesScreen() {
   const { colors, type, shape, spacing, elevation, size } = useTheme();
@@ -44,23 +45,26 @@ export default function CoursesScreen() {
   // Fermer la feuille de partage n'est pas une erreur : rien à signaler.
   const share = () => Share.share({ message: shoppingText(shopping, STORES[store], euro) }).catch(() => {});
 
+  // Contenu, chargement, vide ou erreur (l'état peut être forcé en développement, pour les captures).
+  const view = applyForced(status === 'ready' ? (items.length ? 'ready' : 'empty') : status, useForcedState());
+
   let body: React.ReactNode;
-  if (status === 'loading') {
+  if (view === 'loading') {
     body = (
       <View style={[styles.center, { paddingVertical: spacing[12] }]}>
         <LoadingIndicator label="Calcul de la liste" />
       </View>
     );
-  } else if (status === 'error') {
+  } else if (view === 'error') {
     body = (
       <EmptyState
         tone="error"
         title="Impossible d’afficher ta liste"
         text="Ton planning est toujours enregistré sur ton téléphone. Réessaie."
-        action={{ label: 'Réessayer', icon: 'refresh', onPress: reload }}
+        action={{ label: 'Réessayer', icon: 'refresh', onPress: retry(reload) }}
       />
     );
-  } else if (!items.length) {
+  } else if (view === 'empty') {
     body = (
       <EmptyState
         title="Ta liste est vide"
@@ -123,7 +127,7 @@ export default function CoursesScreen() {
           title="Courses"
           actions={[
             { icon: 'near-me', label: 'Magasins proches', onPress: () => router.push('/courses/magasins') },
-            ...(items.length ? [{ icon: 'ios-share' as const, label: 'Partager la liste', onPress: share }] : []),
+            ...(view === 'ready' ? [{ icon: 'ios-share' as const, label: 'Partager la liste', onPress: share }] : []),
           ]}
         />
         <OfflineBanner />
