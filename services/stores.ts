@@ -10,9 +10,10 @@ export type StoresService = {
   nearby(center: Point): Promise<NearStore[]>; // triés du plus proche au plus loin
 };
 
-// Serveurs Overpass publics, essayés dans l'ordre : le principal est souvent saturé (429, 504).
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
-const TIMEOUT = 20_000;
+// Serveurs Overpass publics, essayés dans l'ordre : le principal est souvent saturé (429, 504), et
+// overpass.kumi.systems ne renvoie plus qu'une page HTML (vérifié le 2026-12-04).
+const OVERPASS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter'];
+const TIMEOUT = 45_000; // overpass-api.de a déjà mis 41 s à répondre
 const FUNCTION_TIMEOUT = 60_000; // première recherche d'une zone : Overpass peut être lent
 const USER_AGENT = 'Mise/1.0 (student meal-planning app; https://github.com/mxdukpe/mise-app)';
 

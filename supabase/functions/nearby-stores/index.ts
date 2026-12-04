@@ -1,13 +1,19 @@
-// Supermarchés autour d'un point, pour l'écran Magasins proches. Interroge Overpass (OpenStreetMap) en se présentant
-// comme le demande sa charte ; s'il est en panne, Nominatim (le moteur de recherche d'OpenStreetMap, autre service).
-// Le résultat est gardé 7 jours par zone d'environ 1 km : une zone déjà cherchée répond tout de suite, même quand
-// OpenStreetMap est saturé. Réservé aux comptes connectés.
+// Supermarchés autour d'un point, pour l'écran Magasins proches. Réservé aux comptes connectés. Dans l'ordre :
+// 1. la table osm_store (supermarchés d'Île-de-France importés une fois d'OpenStreetMap) : instantané et fiable ;
+// 2. le cache des recherches en direct (7 jours par zone d'environ 1 km) ;
+// 3. Overpass en direct, puis Nominatim : hors de la zone importée seulement. Les serveurs publics d'OpenStreetMap
+//    bloquent souvent les serveurs cloud, d'où l'import.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+// Testé depuis Supabase le 2026-12-04 : overpass-api.de répond 406 et Nominatim 403 aux serveurs cloud (adresses
+// bloquées) ; overpass.private.coffee répond vite, mais renvoie souvent une erreur interne. Dernier recours seulement.
+const SERVERS = ['https://overpass.private.coffee/api/interpreter', 'https://overpass-api.de/api/interpreter'];
 const USER_AGENT = 'Mise/1.0 (student meal-planning app; https://github.com/mxdukpe/mise-app)';
 const RADIUS = 5000; // un peu plus que les 4 km de l'app : la zone est centrée sur un point arrondi
 const MAX_AGE_MS = 7 * 24 * 3600 * 1000;
+// Demi-côté du carré cherché dans osm_store, en degrés : 5 km en latitude, et en longitude autour de 49° N.
+const DLAT = 0.045;
+const DLON = 0.07;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -24,7 +30,9 @@ async function overpass(lat: number, lon: number): Promise<Element[]> {
         signal: AbortSignal.timeout(18_000),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = await res.json().catch(() => {
+        throw new Error('réponse illisible');
+      });
       // On ne garde que ce dont l'app se sert.
       return (data.elements ?? []).map((e: Element) => ({
         id: e.id,
@@ -39,7 +47,7 @@ async function overpass(lat: number, lon: number): Promise<Element[]> {
       errors.push(`${new URL(server).host} : ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  // Overpass en panne (ça arrive la nuit) : Nominatim, limité à 40 résultats, suffit pour un quartier.
+  // Overpass en panne : Nominatim, limité à 40 résultats, suffit pour un quartier (s'il accepte les serveurs cloud).
   try {
     return await nominatim(lat, lon);
   } catch (e) {
@@ -107,6 +115,23 @@ Deno.serve(async (req) => {
   const lat = Math.round(latitude * 100) / 100;
   const lon = Math.round(longitude * 100) / 100;
   const area = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+
+  // 1. Supermarchés importés : même forme que la réponse d'Overpass, l'app n'y voit pas de différence.
+  const { data: imported, error: importError } = await admin
+    .from('osm_store')
+    .select('id, lat, lon, tags')
+    .gte('lat', latitude - DLAT)
+    .lte('lat', latitude + DLAT)
+    .gte('lon', longitude - DLON)
+    .lte('lon', longitude + DLON)
+    .limit(300);
+  if (!importError && imported?.length) {
+    const elements = imported.map((s) => {
+      const [type, id] = s.id.split('/');
+      return { id: Number(id), type, lat: s.lat, lon: s.lon, tags: s.tags };
+    });
+    return json({ elements, cached: true, source: 'import' });
+  }
 
   const { data: cached } = await admin.from('store_cache').select('elements, fetched_at').eq('area', area).maybeSingle();
   const fresh = cached && Date.now() - new Date(cached.fetched_at).getTime() < MAX_AGE_MS;
