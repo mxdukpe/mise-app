@@ -3,10 +3,19 @@
 // La personne est identifiée par son jeton de session : on ne peut supprimer que son propre compte.
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
+// Appel depuis un navigateur (version web de l'app) : le navigateur demande d'abord l'autorisation (requête OPTIONS),
+// il faut lui répondre avec ces en-têtes. L'origine reste ouverte : l'accès se joue sur le jeton de session, pas sur un cookie.
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
 const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'Méthode non autorisée' }, 405);
   const authorization = req.headers.get('Authorization');
   if (!authorization) return json({ error: 'Non connecté' }, 401);
