@@ -7,6 +7,7 @@ import { useSnackbar } from '../../components/ui/Snackbar';
 import { SAVE_ERROR, useCatalog } from '../catalog/CatalogProvider';
 import { LoadStatus, useSettings } from '../settings/SettingsProvider';
 import { DEFAULT_ANSWERS } from '../settings/settings';
+import { planForMe } from '../settings/preferences';
 import { ShoppingList, remainingCount, shoppingList } from './shopping';
 import { useWeekStart } from './useWeekStart';
 import {
@@ -131,7 +132,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
       restore: (meal) => change(restoreMeal(plan, meal), meal.day, meal.slot),
       togglePrepared: (day, slot) => change(togglePrepared(plan, day, slot), day, slot),
       loadSample: () => {
-        const next = sampleWeek(SAMPLE_WEEK, slots);
+        const next = sampleWeek(planForMe(SAMPLE_WEEK, catalog.recipes, settings?.preferences ?? []), slots);
         setPlan(next);
         saveWeek(db, weekStart, next).catch(() => show(SAVE_ERROR));
       },
@@ -147,7 +148,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
       shopping: list,
       remaining: remainingCount(list, checked),
     };
-  }, [plan, findRecipe, prices, store, catalogStatus, status, weekStart, slots, weeklyBudget, selectedDay, change, history, checked, db, show, portionCost, catalog]);
+  }, [plan, findRecipe, prices, store, catalogStatus, status, weekStart, slots, weeklyBudget, selectedDay, change, history, checked, db, show, portionCost, catalog, settings?.preferences]);
 
   return <PlanningContext.Provider value={value}>{children}</PlanningContext.Provider>;
 }

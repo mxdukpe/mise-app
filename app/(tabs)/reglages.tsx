@@ -14,7 +14,7 @@ import { euro, listQty } from '../../features/format';
 import { usePlanning } from '../../features/planning/planningStore';
 import { NO_OVERRIDES, keptPrices } from '../../features/prices/prices';
 import { useSettings } from '../../features/settings/SettingsProvider';
-import { BUDGET, MealsChoice, PORTIONS, ThemeMode, mealsChoice, slotsOf, stepBudget, stepPortions, withStore } from '../../features/settings/settings';
+import { BUDGET, MealsChoice, PORTIONS, PREFERENCES, ThemeMode, mealsChoice, slotsOf, stepBudget, stepPortions, withStore } from '../../features/settings/settings';
 import { Button } from '../../components/ui/Button';
 import { ButtonGroup } from '../../components/ui/ButtonGroup';
 import { Chip } from '../../components/ui/Chip';
@@ -35,7 +35,7 @@ const FORCED: { value: ForcedState | null; label: string }[] = [
   { value: 'offline', label: 'Hors ligne' },
 ];
 
-type SheetKind = 'budget' | 'meals' | 'portions' | 'stores' | 'prices' | 'delete' | null;
+type SheetKind = 'budget' | 'meals' | 'portions' | 'stores' | 'diet' | 'prices' | 'delete' | null;
 
 const MEALS: { value: MealsChoice; label: string }[] = [
   { value: 'midi', label: 'Midi' },
@@ -170,6 +170,12 @@ export default function ReglagesScreen() {
             <SettingRow icon="restaurant" label="Repas planifiés" value={MEALS_TEXT[mealsChoice(settings.slots)]} onPress={() => setSheet('meals')} />
             <SettingRow icon="group" label="Portions" value={String(settings.portions)} onPress={() => setSheet('portions')} />
             <SettingRow icon="storefront" label="Mes magasins" value={myStores} onPress={() => setSheet('stores')} />
+            <SettingRow
+              icon="eco"
+              label="Préférences alimentaires"
+              value={settings.preferences.length ? settings.preferences.join(', ') : 'Aucune'}
+              onPress={() => setSheet('diet')}
+            />
           </ListGroup>
         </Section>
 
@@ -291,6 +297,25 @@ export default function ReglagesScreen() {
         {(Object.keys(STORES) as StoreId[]).map((id) => (
           <SwitchRow key={id} label={STORES[id]} support="Prix et ordre des rayons" value={settings.stores.includes(id)} onChange={(on) => toggleStore(id, on)} />
         ))}
+        <Button label="Terminé" size="m" block onPress={() => close()} />
+      </Sheet>
+
+      <Sheet visible={sheet === 'diet'} onClose={() => close()} onDismissed={dismissed} eyebrow="Planification" title="Préférences alimentaires">
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+          Végétarien, Riche en protéines et Plus léger guident « Planifier pour moi » et le choix d’une recette.
+        </Text>
+        <View style={[styles.prefChips, { gap: spacing[2] }]}>
+          {PREFERENCES.map((p) => (
+            <Chip
+              key={p}
+              label={p}
+              selected={settings.preferences.includes(p)}
+              onPress={() =>
+                update((s) => ({ ...s, preferences: s.preferences.includes(p) ? s.preferences.filter((x) => x !== p) : [...s.preferences, p] }))
+              }
+            />
+          ))}
+        </View>
         <Button label="Terminé" size="m" block onPress={() => close()} />
       </Sheet>
 
@@ -427,6 +452,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   value: { flexShrink: 1, maxWidth: '45%' },
   chips: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' },
+  prefChips: { flexDirection: 'row', flexWrap: 'wrap' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   priceRow: { flexDirection: 'row', alignItems: 'center', minHeight: ROW_MIN_HEIGHT },
   num: { fontVariant: ['tabular-nums'] },

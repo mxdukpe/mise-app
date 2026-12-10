@@ -21,7 +21,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { TopAppBar } from '../../components/ui/TopAppBar';
 import { useReduceMotion } from '../../components/ui/motion';
 
-const TAG_OPTIONS = ['rapide', 'pas cher', 'batch', 'végé', 'béninois'] as const;
+const TAG_OPTIONS = ['rapide', 'pas cher', 'batch', 'végé', 'protéiné', 'léger', 'béninois'] as const;
 const FIELD_HEIGHT = 52;
 const STEP_FIELD_MIN = 80;
 const PICKER_MAX = 200;

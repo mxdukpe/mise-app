@@ -1,6 +1,6 @@
 import { Slot, StoreId } from '../../data/model';
 
-export const PREFERENCES = ['Végétarien', 'Sans porc', 'Sans lactose', 'Halal', 'Sans gluten'] as const;
+export const PREFERENCES = ['Végétarien', 'Riche en protéines', 'Plus léger', 'Sans porc', 'Sans lactose', 'Halal', 'Sans gluten'] as const;
 export type Preference = (typeof PREFERENCES)[number];
 
 export const BUDGET = { min: 10, max: 200, step: 5, presets: [30, 40, 50, 60] } as const;

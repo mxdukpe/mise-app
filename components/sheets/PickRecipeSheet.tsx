@@ -6,6 +6,8 @@ import { useCatalog } from '../../features/catalog/CatalogProvider';
 import { euro } from '../../features/format';
 import { usePlanning } from '../../features/planning/planningStore';
 import { dayTitle, fromWeekKey } from '../../features/planning/week';
+import { rankRecipes } from '../../features/settings/preferences';
+import { useSettings } from '../../features/settings/SettingsProvider';
 import { Chip } from '../ui/Chip';
 import { RecipeCard } from '../ui/RecipeCard';
 import { SearchBar } from '../ui/SearchBar';
@@ -17,6 +19,8 @@ const TAGS = [
   { tag: 'pas cher', label: 'Pas cher' },
   { tag: 'batch', label: 'Batch' },
   { tag: 'végé', label: 'Végé' },
+  { tag: 'protéiné', label: 'Protéiné' },
+  { tag: 'léger', label: 'Léger' },
 ];
 
 export type SlotTarget = { day: number; slot: Slot };
@@ -28,6 +32,7 @@ type Props = { target: SlotTarget | null; onClose: () => void; onChosen?: (targe
 export function PickRecipeSheet({ target, onClose, onChosen }: Props) {
   const { colors, type, spacing } = useTheme();
   const { recipes, portionCost } = useCatalog();
+  const { settings } = useSettings();
   const { assign, weekCost, weeklyBudget, weekStart } = usePlanning();
   const { show } = useSnackbar();
   const [shown, setShown] = useState<SlotTarget | null>(target);
@@ -43,7 +48,10 @@ export function PickRecipeSheet({ target, onClose, onChosen }: Props) {
   }
 
   const q = query.trim().toLowerCase();
-  const list = recipes.filter((r) => tags.every((t) => r.tags.includes(t)) && (!q || r.name.toLowerCase().includes(q)));
+  // Les préférences des réglages d'abord : végétarien écarte les autres recettes, protéines et léger passent devant.
+  const list = rankRecipes(recipes, settings?.preferences ?? []).filter(
+    (r) => tags.every((t) => r.tags.includes(t)) && (!q || r.name.toLowerCase().includes(q)),
+  );
 
   const dismissed = () => {
     const recipe = chosen.current;
