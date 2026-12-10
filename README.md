@@ -28,6 +28,16 @@ npm test                # tests
 npx expo export -p web  # version web
 ```
 
+## Version web (PWA)
+
+```bash
+npm run build:web       # dist/ : l'app web, installable et utilisable hors ligne
+```
+
+`dist/` se publie sur n'importe quel hébergement statique. SQLite sur le web demande deux en-têtes HTTP
+(`Cross-Origin-Opener-Policy: same-origin`, `Cross-Origin-Embedder-Policy: credentialless`) : ils sont déjà réglés
+dans `vercel.json` (Vercel) et `public/_headers` (Netlify, Cloudflare Pages).
+
 ## Structure
 
 ```

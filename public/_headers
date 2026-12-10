@@ -1,0 +1,7 @@
+# Hébergeurs qui lisent ce fichier (Netlify, Cloudflare Pages). SQLite sur le web a besoin d'une page « isolée »
+# (SharedArrayBuffer) : COOP same-origin + COEP. « credentialless » laisse s'afficher les photos des sites de recettes.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+/sw.js
+  Cache-Control: no-cache
