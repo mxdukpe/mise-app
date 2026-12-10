@@ -128,6 +128,14 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
     }
     await db.execAsync(sql);
   },
+  // 3 : photo et page d'origine des recettes. ADD COLUMN ne déclenche pas les déclencheurs de synchro : les
+  // recettes déjà là ne sont pas renvoyées pour rien.
+  async (db) => {
+    await db.execAsync(`
+      ALTER TABLE recipe ADD COLUMN image TEXT;
+      ALTER TABLE recipe ADD COLUMN source_url TEXT;
+    `);
+  },
 ];
 
 // Ouvre la base au lancement (`SQLiteProvider` → `onInit`) : applique les migrations manquantes, chacune dans une transaction.

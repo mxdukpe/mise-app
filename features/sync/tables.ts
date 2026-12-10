@@ -14,7 +14,7 @@ export const SYNC_TABLES: SyncTable[] = [
   { name: 'settings', pk: ['key'], columns: ['value'] },
   { name: 'ingredient', pk: ['id'], columns: ['name', 'recipe_name', 'aisle', 'unit', 'pack', 'show'] },
   { name: 'ingredient_price', pk: ['ingredient_id', 'store'], columns: ['pack_price'] },
-  { name: 'recipe', pk: ['id'], columns: ['name', 'time', 'servings', 'shape', 'tone', 'tags', 'steps', 'source', 'created_at'], json: ['tags', 'steps'] },
+  { name: 'recipe', pk: ['id'], columns: ['name', 'time', 'servings', 'shape', 'tone', 'tags', 'steps', 'source', 'created_at', 'image', 'source_url'], json: ['tags', 'steps'] },
   { name: 'recipe_ingredient', pk: ['recipe_id', 'position'], columns: ['ingredient_id', 'qty'] },
   { name: 'meal_slot', pk: ['week_start', 'day', 'slot'], columns: ['recipe_id', 'prepared'], booleans: ['prepared'] },
   { name: 'shopping_check', pk: ['week_start', 'ingredient_id'], columns: ['checked'], booleans: ['checked'] },

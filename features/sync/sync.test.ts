@@ -42,6 +42,10 @@ describe('conversions téléphone ⇄ en ligne', () => {
     const recipe = { id: 'r', name: 'R', time: 10, servings: 2, shape: 'flower', tone: 'primary', tags: '["rapide"]', steps: '[]', source: 'perso', created_at: '0', updated_at: T1 };
     expect(toRemote(table('recipe'), recipe, 'u1').tags).toEqual(['rapide']);
     expect(toLocal(table('recipe'), toRemote(table('recipe'), recipe, 'u1')).tags).toBe('["rapide"]');
+    // Photo et page d'origine : présentes dans les deux sens, null quand une ancienne version n'en envoie pas.
+    const imported = { ...recipe, source: 'lien', image: 'https://assets.afcdn.com/x.jpg', source_url: 'https://www.marmiton.org/r.aspx' };
+    expect(toLocal(table('recipe'), toRemote(table('recipe'), imported, 'u1'))).toMatchObject({ image: imported.image, source_url: imported.source_url });
+    expect(toLocal(table('recipe'), toRemote(table('recipe'), recipe, 'u1'))).toMatchObject({ image: null, source_url: null });
   });
   it('les réglages sont une ligne par compte en ligne', () => {
     const remote = toRemote(table('settings'), { key: 'settings', value: '{"weeklyBudget":40}', updated_at: T1 }, 'u1');

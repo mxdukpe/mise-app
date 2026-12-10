@@ -5,7 +5,7 @@ import { PriceOverrides, PriceScope, priceKey } from '../features/prices/prices'
 // Ingrédients, recettes et prix corrigés.
 
 type IngredientRow = { id: string; name: string; recipe_name: string | null; aisle: Ingredient['aisle']; unit: Ingredient['unit']; pack: number; show: Ingredient['show'] | null };
-type RecipeRow = { id: string; name: string; time: number; servings: number; shape: Recipe['shape']; tone: Recipe['tone']; tags: string; steps: string; source: Recipe['source'] };
+type RecipeRow = { id: string; name: string; time: number; servings: number; shape: Recipe['shape']; tone: Recipe['tone']; tags: string; steps: string; source: Recipe['source']; image: string | null; source_url: string | null };
 
 export async function insertIngredient(db: SQLiteDatabase, id: IngredientId, i: Ingredient) {
   await db.runAsync('INSERT INTO ingredient (id, name, recipe_name, aisle, unit, pack, show) VALUES (?, ?, ?, ?, ?, ?, ?)', [
@@ -57,6 +57,8 @@ export async function loadRecipes(db: SQLiteDatabase): Promise<Recipe[]> {
     tags: JSON.parse(r.tags),
     steps: JSON.parse(r.steps),
     source: r.source,
+    ...(r.image ? { image: r.image } : {}),
+    ...(r.source_url ? { sourceUrl: r.source_url } : {}),
     ingredients: items.filter((i) => i.recipe_id === r.id).map((i) => ({ id: i.ingredient_id, qty: i.qty })),
   }));
 }
@@ -68,10 +70,15 @@ export async function saveRecipe(db: SQLiteDatabase, r: Recipe) {
   const createdAt = existing?.created_at ?? (r.source === 'demarrage' ? '0' : new Date().toISOString());
   await db.runAsync(
     // Mise à jour en place (pas de REPLACE) : un repas planifié pointe sur cette recette.
-    `INSERT INTO recipe (id, name, time, servings, shape, tone, tags, steps, source, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO recipe (id, name, time, servings, shape, tone, tags, steps, source, created_at, image, source_url)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(id) DO UPDATE SET name = excluded.name, time = excluded.time, servings = excluded.servings, shape = excluded.shape,
-       tone = excluded.tone, tags = excluded.tags, steps = excluded.steps, source = excluded.source`,
-    [r.id, r.name, r.time, r.servings, r.shape, r.tone, JSON.stringify(r.tags), JSON.stringify(r.steps), r.source, createdAt],
+       tone = excluded.tone, tags = excluded.tags, steps = excluded.steps, source = excluded.source, image = excluded.image,
+       source_url = excluded.source_url`,
+    [
+      r.id, r.name, r.time, r.servings, r.shape, r.tone, JSON.stringify(r.tags), JSON.stringify(r.steps), r.source, createdAt,
+      r.image ?? null, r.sourceUrl ?? null,
+    ],
   );
   await db.runAsync('DELETE FROM recipe_ingredient WHERE recipe_id = ?', [r.id]);
   for (const [position, i] of r.ingredients.entries()) {

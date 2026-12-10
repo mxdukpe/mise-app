@@ -22,8 +22,9 @@ export type RecipeIngredient = { id: IngredientId; qty: number };
 
 export type RecipeShape = 'flower' | 'cookie' | 'clover' | 'sunny';
 export type RecipeTone = 'primary' | 'secondary' | 'tertiary' | 'warning';
-// D'où vient la recette : carnet de démarrage, créée par l'utilisatrice, importée depuis Découvrir.
-export type RecipeSource = 'demarrage' | 'perso' | 'decouvrir';
+// D'où vient la recette : carnet de démarrage, créée par l'utilisatrice, ajoutée depuis Découvrir, importée
+// depuis un lien (Marmiton…).
+export type RecipeSource = 'demarrage' | 'perso' | 'decouvrir' | 'lien';
 
 export type Recipe = {
   id: string;
@@ -36,6 +37,9 @@ export type Recipe = {
   ingredients: RecipeIngredient[];
   steps: string[];
   source: RecipeSource;
+  // Photo : `app:<clé>` pour une photo livrée avec l'app (data/recipeImages.ts), ou une adresse https.
+  image?: string;
+  sourceUrl?: string; // page d'origine d'une recette importée depuis un lien
   featured?: boolean; // « Idée du jour » de l'écran Découvrir
 };
 
