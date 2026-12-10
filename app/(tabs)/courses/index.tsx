@@ -5,7 +5,7 @@ import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../../ThemeProvider';
-import { IngredientId, STORES, StoreId } from '../../../data/model';
+import { ESTIMATED_FROM, IngredientId, STORES, StoreId, isEstimated } from '../../../data/model';
 import { useCatalog } from '../../../features/catalog/CatalogProvider';
 import { euro } from '../../../features/format';
 import { useSettings } from '../../../features/settings/SettingsProvider';
@@ -92,6 +92,11 @@ export default function CoursesScreen() {
           </View>
           <Text maxFontSizeMultiplier={TITLE_SCALE} style={[type.displaySmall, styles.num, { color: colors.onSurface }]}>{euro(total)}</Text>
           <WavyProgress value={done / items.length} label="Articles dans le panier" />
+          {isEstimated(store) ? (
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
+              Prix estimés d’après {STORES[ESTIMATED_FROM[store]!]} : corrige-les en rayon, Mise s’en souviendra.
+            </Text>
+          ) : null}
         </View>
         {shopping.groups.map((group) => (
           <View key={group.aisle} style={{ gap: spacing[2] }}>

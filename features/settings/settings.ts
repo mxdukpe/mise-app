@@ -1,9 +1,16 @@
 import { Slot, StoreId } from '../../data/model';
 
-export const PREFERENCES = ['Végétarien', 'Riche en protéines', 'Plus léger', 'Sans porc', 'Sans lactose', 'Halal', 'Sans gluten'] as const;
-export type Preference = (typeof PREFERENCES)[number];
+import { SLOTS } from '../planning/week';
 
-export const BUDGET = { min: 10, max: 200, step: 5, presets: [30, 40, 50, 60] } as const;
+// Préférences proposées. Chacun peut aussi écrire les siennes (Réglages › Préférences alimentaires) : une préférence
+// est donc un texte libre, et ces sept-là sont seulement les suggestions.
+export const PREFERENCES = ['Végétarien', 'Riche en protéines', 'Plus léger', 'Sans porc', 'Sans lactose', 'Halal', 'Sans gluten'] as const;
+export type Preference = string;
+export const PREFERENCE_MAX = 40; // caractères d'une préférence écrite à la main
+
+// Le budget se règle par pas de 5 € avec − et +, ou se tape au clavier (au-delà de 200 € si besoin).
+export const BUDGET = { min: 5, max: 999, step: 5, presets: [30, 40, 50, 60] } as const;
+export const clampBudget = (n: number) => Math.max(BUDGET.min, Math.min(BUDGET.max, Math.round(n)));
 export const PORTIONS = { min: 1, max: 8 } as const;
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -12,6 +19,7 @@ export type OnboardingAnswers = {
   weeklyBudget: number;
   slots: Slot[];
   preferences: Preference[];
+  customPreferences?: string[]; // préférences ajoutées à la main, proposées à côté des suggestions
   stores: StoreId[];
   nearbyStores: boolean;
 };
@@ -29,8 +37,8 @@ export type Settings = OnboardingAnswers & {
 // Valeurs proposées à l'ouverture de l'onboarding, et enregistrées par « Passer ».
 export const DEFAULT_ANSWERS: OnboardingAnswers = {
   weeklyBudget: 40,
-  slots: ['midi', 'soir'],
-  preferences: ['Végétarien'],
+  slots: ['matin', 'midi', 'gouter', 'soir'],
+  preferences: [],
   stores: ['aldi', 'auchan'],
   nearbyStores: true,
 };
@@ -80,10 +88,21 @@ export async function loadSettings(store: KeyValueStore): Promise<Settings | nul
   return raw ? { ...DEFAULT_EXTRAS, ...(JSON.parse(raw) as Partial<Settings>) } as Settings : null;
 }
 
-// Repas planifiés (« Midi », « Soir », « Les deux ») : au moins un créneau.
-export type MealsChoice = 'midi' | 'soir' | 'both';
-export const mealsChoice = (slots: Slot[]): MealsChoice => (slots.length === 2 ? 'both' : slots[0]);
-export const slotsOf = (choice: MealsChoice): Slot[] => (choice === 'both' ? ['midi', 'soir'] : [choice]);
+// Repas planifiés : petit-déj, midi, goûter, dîner, au choix, au moins un.
+export function toggleSlot(slots: readonly Slot[], slot: Slot): Slot[] {
+  const next = slots.includes(slot) ? slots.filter((s) => s !== slot) : [...slots, slot];
+  return next.length ? SLOTS.filter((s) => next.includes(s)) : [...slots];
+}
+
+// Préférence écrite à la main : espaces en trop retirés, première lettre en capitale, doublon (sans accents ni
+// casse) refusé. null : rien à ajouter.
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export function cleanPreference(text: string, existing: readonly string[]): string | null {
+  const value = text.replace(/\s+/g, ' ').trim().slice(0, PREFERENCE_MAX);
+  if (!value) return null;
+  const label = value[0].toUpperCase() + value.slice(1);
+  return existing.some((p) => fold(p) === fold(label)) ? null : label;
+}
 
 // Ajouter ou retirer un de ses magasins. Il en faut au moins un pour calculer les prix : retirer le dernier est refusé (null).
 // Si le magasin de la liste est retiré, la liste passe au magasin restant.

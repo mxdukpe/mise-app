@@ -23,6 +23,7 @@ import {
   weekKey,
   weekRange,
   startOfWeek,
+  SLOT_LABELS,
 } from '../../features/planning/week';
 import { BudgetGauge } from '../../components/ui/BudgetGauge';
 import { Button } from '../../components/ui/Button';
@@ -138,7 +139,7 @@ export default function SemaineScreen() {
               return (
                 <MealSlot
                   key={slot}
-                  label={slot === 'midi' ? 'Midi' : 'Soir'}
+                  label={SLOT_LABELS[slot]}
                   meal={recipe ? { name, minutes: leftover ? LEFTOVER_MINUTES : recipe.time, cost: portionCost(recipe) } : undefined}
                   done={!!meal?.prepared}
                   onAdd={() => setPick({ day, slot })}

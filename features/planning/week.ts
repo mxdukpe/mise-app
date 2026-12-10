@@ -1,4 +1,5 @@
-// Semaine de repas : 7 jours (lundi = 0) × créneaux midi / soir, et dates de la semaine en cours.
+// Semaine de repas : 7 jours (lundi = 0) × 4 repas (petit-déj, midi, goûter, dîner), et dates de la semaine en cours.
+// Chacun choisit dans les réglages les repas qu'il planifie ; les autres créneaux restent vides et cachés.
 
 import { Recipe, Slot, WeekSummary } from '../../data/model';
 
@@ -12,7 +13,14 @@ export const DAYS = [
   { short: 'DIM', long: 'Dimanche', lower: 'dimanche' },
 ] as const;
 
-export const SLOTS: Slot[] = ['midi', 'soir'];
+export const SLOTS: Slot[] = ['matin', 'midi', 'gouter', 'soir'];
+
+export const SLOT_LABELS: Record<Slot, string> = { matin: 'Petit-déj', midi: 'Midi', gouter: 'Goûter', soir: 'Dîner' };
+// Dans une phrase : « jeudi au petit-déj », « jeudi au dîner ».
+export const SLOT_IN_SENTENCE: Record<Slot, string> = { matin: 'au petit-déj', midi: 'à midi', gouter: 'au goûter', soir: 'au dîner' };
+
+// Repas choisis, toujours dans l'ordre de la journée.
+export const orderSlots = (slots: readonly Slot[]) => SLOTS.filter((s) => slots.includes(s));
 
 export type MealSlotData = {
   day: number; // 0 = lundi
@@ -25,7 +33,7 @@ export type WeekPlan = { meals: MealSlotData[] };
 
 type FindRecipe = (id: string) => Recipe | undefined;
 
-// Semaine vide : 14 créneaux (7 jours × 2 repas), tous sans recette.
+// Semaine vide : 28 créneaux (7 jours × 4 repas), tous sans recette.
 export function emptyWeek(): WeekPlan {
   return { meals: DAYS.flatMap((_, day) => SLOTS.map((slot) => ({ day, slot, recipeId: null, prepared: false }))) };
 }
@@ -63,7 +71,7 @@ export const restoreMeal = (plan: WeekPlan, meal: MealSlotData) => update(plan, 
 export const togglePrepared = (plan: WeekPlan, day: number, slot: Slot) =>
   update(plan, day, slot, (m) => (m.recipeId ? { ...m, prepared: !m.prepared } : m));
 
-// Repas planifiés dans l'ordre de la semaine : lundi midi, lundi soir, mardi midi…
+// Repas planifiés dans l'ordre de la semaine : lundi petit-déj, lundi midi… mardi petit-déj…
 export const plannedMeals = (plan: WeekPlan) =>
   plan.meals.filter((m) => m.recipeId).sort((a, b) => a.day - b.day || SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
 

@@ -24,6 +24,7 @@ import {
   summarizeWeek,
   togglePrepared,
   weekCost,
+  orderSlots,
 } from './week';
 
 type PlanningContextValue = {
@@ -67,7 +68,8 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
   const [history, setHistory] = useState<WeekSummary[]>([]);
   const [selectedDay, setSelectedDay] = useState(() => dayIndex(new Date()));
   const loadedOnce = useRef(false);
-  const slots = settings?.slots ?? DEFAULT_ANSWERS.slots;
+  // Toujours dans l'ordre de la journée (petit-déj, midi, goûter, dîner).
+  const slots = orderSlots(settings?.slots ?? DEFAULT_ANSWERS.slots);
   const weeklyBudget = settings?.weeklyBudget ?? DEFAULT_ANSWERS.weeklyBudget;
   const { status: catalogStatus, findRecipe, portionCost, prices, store } = catalog;
 

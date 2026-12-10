@@ -31,11 +31,13 @@ export function mapPosition(center: Point, p: Point) {
 
 const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-// Enseigne : « aldi » et « auchan » ont des prix dans Mise ; les autres gardent leur nom.
+// Enseigne : Aldi, Auchan, Lidl et Carrefour (Market, City, Express…) ont des prix dans Mise ; les autres gardent leur nom.
 export function brandOf(tags: Record<string, string | undefined>) {
   const label = plain(tags.brand ?? tags.name ?? '');
   if (label.includes('aldi')) return 'aldi';
   if (label.includes('auchan')) return 'auchan';
+  if (label.includes('lidl')) return 'lidl';
+  if (label.includes('carrefour')) return 'carrefour';
   return label.replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'supermarche';
 }
 

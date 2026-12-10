@@ -1,13 +1,17 @@
 // Modèle de données de Mise (voir docs/technique/architecture.md §4). Les valeurs vivent dans SQLite (db/) ;
 // les données de démonstration de premier lancement sont dans data/demo.ts.
 
-export type StoreId = 'aldi' | 'auchan';
+// Aldi et Auchan ont leurs propres prix d'exemple ; Lidl et Carrefour reprennent ceux d'une enseigne proche
+// (ESTIMATED_FROM) tant que personne ne les a corrigés en rayon.
+export type StoreId = 'aldi' | 'auchan' | 'lidl' | 'carrefour';
 // Où un ingrédient s'achète : une enseigne de la liste, ou l'épicerie africaine pour ce qu'Aldi et Auchan ne vendent
 // pas (farine de télibo, gari, gombo…). L'épicerie n'est pas une enseigne qu'on choisit pour sa liste.
 export type Shop = StoreId | 'afrique';
 export type Unit = 'g' | 'ml' | 'pc';
 export type Aisle = 'fruits' | 'epicerie' | 'frais' | 'boulangerie';
-export type Slot = 'midi' | 'soir';
+// Repas de la journée. Les identifiants « midi » et « soir » datent de la première version : on les garde pour les
+// plannings déjà enregistrés ; « soir » s'affiche « Dîner ».
+export type Slot = 'matin' | 'midi' | 'gouter' | 'soir';
 
 export type IngredientId = string;
 
@@ -72,13 +76,25 @@ export type WeekSummary = {
 };
 
 // Enseignes dont Mise connaît les prix et l'ordre des rayons.
-export const STORES: Record<StoreId, string> = { aldi: 'Aldi', auchan: 'Auchan' };
+export const STORES: Record<StoreId, string> = { aldi: 'Aldi', auchan: 'Auchan', lidl: 'Lidl', carrefour: 'Carrefour' };
+
+// Enseignes sans prix à elles : leurs prix sont estimés d'après une enseigne de même gamme.
+export const ESTIMATED_FROM: Partial<Record<StoreId, StoreId>> = { lidl: 'aldi', carrefour: 'auchan' };
+export const isEstimated = (store: StoreId) => store in ESTIMATED_FROM;
+
+// Prix de base d'un conditionnement dans un magasin : le sien, sinon celui de l'enseigne qui sert d'estimation.
+export function basePrice(ingredient: Ingredient, shop: Shop): number | undefined {
+  const own = ingredient.price[shop];
+  if (own != null || shop === 'afrique') return own;
+  const from = ESTIMATED_FROM[shop];
+  return from ? ingredient.price[from] : undefined;
+}
 export const SHOPS: Record<Shop, string> = { ...STORES, afrique: 'Épicerie africaine' };
 
 // Où acheter un ingrédient quand la liste est faite pour `store` : dans ce magasin s'il le vend (ou si personne
 // d'autre ne le vend), sinon à l'épicerie africaine.
 export const shopFor = (ingredient: Ingredient, store: StoreId): Shop =>
-  ingredient.price[store] != null || ingredient.price.afrique == null ? store : 'afrique';
+  basePrice(ingredient, store) != null || ingredient.price.afrique == null ? store : 'afrique';
 
 export const AISLES: Record<Aisle, string> = {
   fruits: 'Fruits et légumes',
@@ -91,4 +107,6 @@ export const AISLES: Record<Aisle, string> = {
 export const AISLE_ORDER: Record<StoreId, Aisle[]> = {
   aldi: ['epicerie', 'frais', 'fruits', 'boulangerie'],
   auchan: ['fruits', 'frais', 'epicerie', 'boulangerie'],
+  lidl: ['fruits', 'boulangerie', 'frais', 'epicerie'],
+  carrefour: ['fruits', 'frais', 'epicerie', 'boulangerie'],
 };

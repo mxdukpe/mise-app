@@ -1,4 +1,4 @@
-import { Ingredient, IngredientId, Shop, StoreId, shopFor } from '../../data/model';
+import { Ingredient, IngredientId, Shop, StoreId, basePrice, shopFor } from '../../data/model';
 
 // Prix corrigés en magasin, par conditionnement, sous la clé « magasin:ingrédient » (le magasin où l'ingrédient
 // s'achète : l'épicerie africaine pour la farine de télibo, quelle que soit l'enseigne de la liste).
@@ -14,12 +14,13 @@ export const NO_OVERRIDES: PriceOverrides = { kept: {}, list: {} };
 
 export const priceKey = (shop: Shop, id: IngredientId) => `${shop}:${id}`;
 
-// Ordre de priorité du prototype : prix pour cette liste, puis prix gardé, puis prix de base.
+// Ordre de priorité du prototype : prix pour cette liste, puis prix gardé, puis prix de base (estimé pour Lidl
+// et Carrefour).
 // Un ingrédient sans prix nulle part compte pour 0 € plutôt que de casser le total.
 export function packPrice({ ingredients, overrides }: Prices, id: IngredientId, store: StoreId) {
   const shop = shopFor(ingredients[id], store);
   const k = priceKey(shop, id);
-  return overrides.list[k] ?? overrides.kept[k] ?? ingredients[id].price[shop] ?? 0;
+  return overrides.list[k] ?? overrides.kept[k] ?? basePrice(ingredients[id], shop) ?? 0;
 }
 
 export function overrideScope(overrides: PriceOverrides, id: IngredientId, shop: Shop): PriceScope | undefined {

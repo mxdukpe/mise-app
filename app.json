@@ -52,7 +52,14 @@
           "locationWhenInUsePermission": "Mise utilise ta position pour trouver les supermarchés autour de toi. Elle n’est pas enregistrée."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Mise utilise tes photos pour illustrer tes recettes.",
+          "cameraPermission": "Mise utilise l’appareil photo pour prendre tes plats en photo."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

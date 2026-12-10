@@ -12,12 +12,13 @@ import { SwitchRow } from '../ui/SwitchRow';
 import { AnimatedPressable, springFor, useReduceMotion } from '../ui/motion';
 import { TITLE_SCALE } from '../ui/TopAppBar';
 
-// Enseignes proposées, comme dans le prototype : Lidl et Carrefour n'ont pas encore de prix dans Mise.
+// Enseignes proposées. Lidl et Carrefour n'ont pas encore leurs propres prix : ils sont estimés d'après Aldi et Auchan,
+// et chacun les corrige en rayon.
 const TILES: { id: string; name: string; support: string }[] = [
   { id: 'aldi', name: 'Aldi', support: 'Prix de base' },
   { id: 'auchan', name: 'Auchan', support: 'Prix de base' },
-  { id: 'lidl', name: 'Lidl', support: 'Bientôt' },
-  { id: 'carrefour', name: 'Carrefour', support: 'Bientôt' },
+  { id: 'lidl', name: 'Lidl', support: 'Prix estimés' },
+  { id: 'carrefour', name: 'Carrefour', support: 'Prix estimés' },
 ];
 
 type Props = {

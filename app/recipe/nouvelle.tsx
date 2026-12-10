@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useTheme } from '../../ThemeProvider';
 import { Ingredient, IngredientId, Recipe, RecipeIngredient } from '../../data/model';
@@ -18,6 +19,8 @@ import { recipeImage } from '../../data/recipeImages';
 import { recipeQty } from '../../features/format';
 import { useCatalog } from '../../features/catalog/CatalogProvider';
 import { toDraft } from '../../features/recipes/importParse';
+import { cleanTag, moveItem, removeItem, replaceItem, tagOptions } from '../../features/recipes/editList';
+import { PhotoError, pickPhoto, uploadPhoto } from '../../services/photos';
 import { useOffline } from '../../features/sync/SyncProvider';
 import { ImportError, importRecipe } from '../../services/importRecipe';
 import { Button } from '../../components/ui/Button';
@@ -26,19 +29,24 @@ import { IconButton } from '../../components/ui/IconButton';
 import { TopAppBar } from '../../components/ui/TopAppBar';
 import { useReduceMotion } from '../../components/ui/motion';
 
-const TAG_OPTIONS = ['rapide', 'pas cher', 'batch', 'végé', 'protéiné', 'léger', 'béninois'] as const;
 const FIELD_HEIGHT = 52;
 const STEP_FIELD_MIN = 80;
 const PICKER_MAX = 200;
 const STEP_BADGE = 28;
+const PHOTO_HEIGHT = 200;
 const HAIRLINE = 2;
 
+// Nouvelle recette (importée d'un lien ou écrite à la main), ou modification d'une recette existante avec `?id=`.
+// Ingrédients et étapes : modifier (appui), monter, descendre, retirer. Étiquettes : celles de Mise ou les siennes.
+// Photo : celle de la page importée, ou la sienne (galerie ou appareil), envoyée dans Supabase.
 export default function NouvelleRecetteScreen() {
   const { colors, type, shape, spacing } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reduced = useReduceMotion();
-  const { saveRecipe, addIngredients, ingredients: CATALOG } = useCatalog();
+  const { id: editId } = useLocalSearchParams<{ id?: string }>();
+  const { saveRecipe, addIngredients, ingredients: CATALOG, recipes, findRecipe } = useCatalog();
+  const editing = editId ? findRecipe(editId) : undefined;
   const offline = useOffline();
   // Nouveaux ingrédients d'une recette importée (sans prix) : ajoutés au catalogue à l'enregistrement seulement.
   const [drafts, setDrafts] = useState<Record<IngredientId, Ingredient>>({});
@@ -63,22 +71,54 @@ export default function NouvelleRecetteScreen() {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [ingredients, setIngredients] = useState<RecipeIngredient[]>([]);
   const [steps, setSteps] = useState<string[]>([]);
+  const [customTag, setCustomTag] = useState('');
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  // La photo d'une page importée peut refuser de s'afficher ailleurs que sur son site : on propose alors la sienne.
+  const [photoBroken, setPhotoBroken] = useState(false);
+
+  // Modifier une recette : le formulaire part de ses valeurs, une seule fois.
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (!editing || loaded.current) return;
+    loaded.current = true;
+    setName(editing.name);
+    setTime(String(editing.time));
+    setPortions(String(editing.servings));
+    setSelectedTags(editing.tags);
+    setIngredients(editing.ingredients);
+    setSteps(editing.steps);
+    setImage(editing.image);
+    setSourceUrl(editing.sourceUrl);
+  }, [editing]);
 
   // Feuille « Ajouter un ingrédient »
   const [showIngModal, setShowIngModal] = useState(false);
   const [selectedIngId, setSelectedIngId] = useState<IngredientId>(ALL_INGREDIENTS[0]);
   const [ingQty, setIngQty] = useState('');
+  const [ingEdit, setIngEdit] = useState<number | null>(null); // ligne modifiée, null pour un ajout
 
   // Feuille « Ajouter une étape »
   const [showStepModal, setShowStepModal] = useState(false);
   const [stepText, setStepText] = useState('');
+  const [stepEdit, setStepEdit] = useState<number | null>(null);
+  const [reorderIng, setReorderIng] = useState(false);
+  const [reorderSteps, setReorderSteps] = useState(false);
 
   const toggleTag = (t: string) => {
     setSelectedTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
   };
 
   const removeIngredient = (index: number) => {
-    setIngredients((prev) => prev.filter((_, i) => i !== index));
+    setIngredients((prev) => removeItem(prev, index));
+  };
+
+  const openIngredient = (index: number | null) => {
+    setIngEdit(index);
+    const item = index === null ? null : ingredients[index];
+    setSelectedIngId(item?.id ?? ALL_INGREDIENTS[0]);
+    setIngQty(item ? String(item.qty).replace('.', ',') : '');
+    setShowIngModal(true);
   };
 
   const handleAddIngredient = () => {
@@ -87,16 +127,46 @@ export default function NouvelleRecetteScreen() {
       Alert.alert('Quantité manquante', 'Indique une quantité, par exemple 200.');
       return;
     }
-    setIngredients((prev) => [...prev, { id: selectedIngId, qty: q }]);
+    const item = { id: selectedIngId, qty: q };
+    setIngredients((prev) => (ingEdit === null ? [...prev, item] : replaceItem(prev, ingEdit, item)));
     setShowIngModal(false);
     setIngQty('');
+    setIngEdit(null);
+  };
+
+  const openStep = (index: number | null) => {
+    setStepEdit(index);
+    setStepText(index === null ? '' : steps[index]);
+    setShowStepModal(true);
   };
 
   const handleAddStep = () => {
-    if (stepText.trim()) {
-      setSteps((prev) => [...prev, stepText.trim()]);
-      setStepText('');
-      setShowStepModal(false);
+    const text = stepText.trim();
+    if (!text) return;
+    setSteps((prev) => (stepEdit === null ? [...prev, text] : replaceItem(prev, stepEdit, text)));
+    setStepText('');
+    setStepEdit(null);
+    setShowStepModal(false);
+  };
+
+  const addCustomTag = () => {
+    const tag = cleanTag(customTag);
+    if (tag && !selectedTags.includes(tag)) setSelectedTags((prev) => [...prev, tag]);
+    setCustomTag('');
+  };
+
+  const choosePhoto = async (source: 'library' | 'camera') => {
+    setPhotoError(null);
+    try {
+      const picked = await pickPhoto(source);
+      if (!picked) return;
+      setPhotoBusy(true);
+      setImage(await uploadPhoto(picked));
+      setPhotoBroken(false);
+    } catch (e) {
+      setPhotoError(e instanceof PhotoError ? e.message : 'Photo impossible à ajouter. Réessaie.');
+    } finally {
+      setPhotoBusy(false);
     }
   };
 
@@ -113,6 +183,7 @@ export default function NouvelleRecetteScreen() {
       setSteps(draft.steps);
       setDrafts(draft.drafts);
       setImage(draft.image);
+      setPhotoBroken(false);
       setSourceUrl(draft.sourceUrl);
       const fresh = Object.keys(draft.drafts).length;
       const notes = ['Recette importée : vérifie les quantités avant d’enregistrer.'];
@@ -133,37 +204,39 @@ export default function NouvelleRecetteScreen() {
       Alert.alert('Recette incomplète', 'Donne-lui un nom, un temps, un nombre de portions et au moins un ingrédient.');
       return;
     }
+    const source = editing?.source ?? (sourceUrl ? 'lien' : 'perso');
     const newRecipe: Recipe = {
-      id: `${sourceUrl ? 'lien' : 'perso'}-${Date.now()}`,
+      id: editing?.id ?? `${sourceUrl ? 'lien' : 'perso'}-${Date.now()}`,
       name: name.trim(),
       time: minutes,
       servings,
-      tone: selectedTags.includes('rapide') ? 'tertiary' : 'primary',
-      shape: 'cookie',
+      tone: editing?.tone ?? (selectedTags.includes('rapide') ? 'tertiary' : 'primary'),
+      shape: editing?.shape ?? 'cookie',
       tags: selectedTags,
       ingredients,
       steps,
-      source: sourceUrl ? 'lien' : 'perso',
-      ...(image ? { image } : {}),
+      source,
+      ...(image && !photoBroken ? { image } : {}),
       ...(sourceUrl ? { sourceUrl } : {}),
     };
     // Les nouveaux ingrédients encore utilisés rejoignent le catalogue avant la recette (clé étrangère).
     const used = Object.fromEntries(Object.entries(drafts).filter(([id]) => ingredients.some((i) => i.id === id)));
     addIngredients(used)
       .then(() => saveRecipe(newRecipe))
-      .then(() => router.replace(`/recipe/${newRecipe.id}`))
+      .then(() => (editing ? router.back() : router.replace(`/recipe/${newRecipe.id}`)))
       .catch(() => Alert.alert('Enregistrement impossible', 'Réessaie dans un instant.'));
   };
 
   return (
     <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
       <TopAppBar
-        title="Nouvelle recette"
+        title={editing ? 'Modifier la recette' : 'Nouvelle recette'}
         onBack={() => router.back()}
       />
 
       <ScrollView contentContainerStyle={[styles.scroll, { padding: spacing[4], gap: spacing[5] }]}>
-        {/* Importer depuis un lien */}
+        {/* Importer depuis un lien (pas en modification) */}
+        {editing ? null : (
         <View style={{ gap: spacing[3], padding: spacing[4], borderRadius: shape.lgPlus, backgroundColor: colors.surfaceContainerLow }}>
           <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>Importer depuis un lien</Text>
           <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
@@ -211,18 +284,46 @@ export default function NouvelleRecetteScreen() {
           />
         </View>
 
-        <Text style={[type.labelLarge, { color: colors.onSurfaceVariant, textAlign: 'center' }]}>
-          {sourceUrl ? 'Vérifie et complète' : 'Ou écris ta recette'}
-        </Text>
+        )}
 
-        {image && recipeImage(image) ? (
-          <Image
-            source={recipeImage(image)!}
-            contentFit="cover"
-            accessibilityLabel="Photo de la recette importée"
-            style={{ height: 180, borderRadius: shape.lg }}
-          />
-        ) : null}
+        {editing ? null : (
+          <Text style={[type.labelLarge, { color: colors.onSurfaceVariant, textAlign: 'center' }]}>
+            {sourceUrl ? 'Vérifie et complète' : 'Ou écris ta recette'}
+          </Text>
+        )}
+
+        {/* Photo : celle de la page importée, ou la sienne */}
+        <View style={{ gap: spacing[2] }}>
+          {image && recipeImage(image) && !photoBroken ? (
+            <Image
+              source={recipeImage(image)!}
+              contentFit="cover"
+              accessibilityLabel="Photo de la recette"
+              onError={() => setPhotoBroken(true)}
+              style={{ height: PHOTO_HEIGHT, borderRadius: shape.lg, backgroundColor: colors.surfaceContainerHigh }}
+            />
+          ) : (
+            <View style={[styles.photoEmpty, { height: PHOTO_HEIGHT, borderRadius: shape.lg, backgroundColor: colors.surfaceContainerLow, padding: spacing[4] }]}>
+              <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant, textAlign: 'center' }]}>
+                {photoBroken ? 'La photo de cette page ne s’affiche pas en dehors de son site. Ajoute la tienne.' : 'Pas encore de photo'}
+              </Text>
+            </View>
+          )}
+          {photoError ? <Text accessibilityLiveRegion="polite" style={[type.bodyMedium, { color: colors.error }]}>{photoError}</Text> : null}
+          <View style={[styles.wrap, { gap: spacing[2] }]}>
+            <Button
+              label={photoBusy ? 'Envoi…' : image && !photoBroken ? 'Changer la photo' : 'Ajouter une photo'}
+              variant="tonal"
+              icon="photo-library"
+              disabled={photoBusy || offline}
+              onPress={() => choosePhoto('library')}
+            />
+            {Platform.OS === 'web' ? null : (
+              <Button label="Prendre une photo" variant="outlined" icon="photo-camera" disabled={photoBusy || offline} onPress={() => choosePhoto('camera')} />
+            )}
+            {image && !photoBroken ? <Button label="Retirer" variant="text" onPress={() => setImage(undefined)} /> : null}
+          </View>
+        </View>
 
         {/* Name input */}
         <View style={{ gap: spacing[1] }}>
@@ -302,7 +403,7 @@ export default function NouvelleRecetteScreen() {
         <View style={{ gap: spacing[2] }}>
           <Text style={[type.labelMedium, { color: colors.onSurfaceVariant }]}>Étiquettes</Text>
           <View style={[styles.wrap, { gap: spacing[2] }]}>
-            {TAG_OPTIONS.map((tag) => (
+            {tagOptions(recipes.map((r) => r.tags), selectedTags).map((tag) => (
               <Chip
                 key={tag}
                 label={tag.charAt(0).toUpperCase() + tag.slice(1)}
@@ -310,6 +411,25 @@ export default function NouvelleRecetteScreen() {
                 onPress={() => toggleTag(tag)}
               />
             ))}
+          </View>
+          <View style={[styles.row, { gap: spacing[2], alignItems: 'center' }]}>
+            <TextInput
+              value={customTag}
+              onChangeText={setCustomTag}
+              placeholder="Nouvelle étiquette (ex. du dimanche)"
+              accessibilityLabel="Nouvelle étiquette"
+              returnKeyType="done"
+              onSubmitEditing={addCustomTag}
+              maxLength={24}
+              placeholderTextColor={colors.onSurfaceVariant}
+              style={[
+                styles.input,
+                styles.flex1,
+                type.bodyLarge,
+                { borderRadius: shape.md, borderColor: colors.outline, backgroundColor: colors.surfaceContainerLowest, color: colors.onSurface, paddingHorizontal: spacing[3], height: FIELD_HEIGHT },
+              ]}
+            />
+            <IconButton icon="add" label="Ajouter l’étiquette" variant="tonal" disabled={!customTag.trim()} onPress={addCustomTag} />
           </View>
         </View>
 
@@ -319,6 +439,9 @@ export default function NouvelleRecetteScreen() {
             <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>
               Ingrédients · {ingredients.length}
             </Text>
+            {ingredients.length > 1 ? (
+              <Button label={reorderIng ? 'Terminé' : 'Réorganiser'} variant="text" onPress={() => setReorderIng(!reorderIng)} />
+            ) : null}
           </View>
 
           <View style={[styles.listGroup, { borderRadius: shape.lg, gap: HAIRLINE }]}>
@@ -339,17 +462,25 @@ export default function NouvelleRecetteScreen() {
                     },
                   ]}
                 >
-                  <Text style={[type.bodyMedium, { color: colors.onSurface, flex: 1 }]}>
+                  <Text
+                    accessibilityRole="button"
+                    accessibilityHint="Modifier la quantité"
+                    style={[type.bodyMedium, { color: colors.onSurface, flex: 1 }]}
+                    onPress={() => openIngredient(index)}
+                  >
                     {ingName}
                     {isNew ? <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>{'  '}nouveau</Text> : null}
                   </Text>
-                  <Text style={[type.bodySmall, { color: colors.onSurfaceVariant, marginRight: spacing[2] }]}>
+                  <Text style={[type.bodySmall, { color: colors.onSurfaceVariant, marginRight: spacing[1] }]}>
                     {recipeQty(INGREDIENTS[item.id], item.qty)}
                   </Text>
-                  <IconButton
-                    icon="close"
-                    label={`Retirer ${ingName}`}
-                    onPress={() => removeIngredient(index)}
+                  <RowActions
+                    name={ingName}
+                    first={index === 0}
+                    last={index === ingredients.length - 1}
+                    reorder={reorderIng}
+                    onMove={(d) => setIngredients((prev) => moveItem(prev, index, d))}
+                    onRemove={() => removeIngredient(index)}
                   />
                 </View>
               );
@@ -360,15 +491,20 @@ export default function NouvelleRecetteScreen() {
             label="Ajouter un ingrédient"
             variant="outlined"
             icon="add"
-            onPress={() => setShowIngModal(true)}
+            onPress={() => openIngredient(null)}
           />
         </View>
 
         {/* Steps section */}
         <View style={{ gap: spacing[3] }}>
-          <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>
-            Étapes · {steps.length}
-          </Text>
+          <View style={styles.between}>
+            <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>
+              Étapes · {steps.length}
+            </Text>
+            {steps.length > 1 ? (
+              <Button label={reorderSteps ? 'Terminé' : 'Réorganiser'} variant="text" onPress={() => setReorderSteps(!reorderSteps)} />
+            ) : null}
+          </View>
 
           <View style={{ gap: spacing[2] }}>
             {steps.map((s, index) => (
@@ -397,7 +533,22 @@ export default function NouvelleRecetteScreen() {
                     {index + 1}
                   </Text>
                 </View>
-                <Text style={[type.bodyMedium, { color: colors.onSurface, flex: 1 }]}>{s}</Text>
+                <Text
+                  accessibilityRole="button"
+                  accessibilityHint="Modifier l’étape"
+                  style={[type.bodyMedium, { color: colors.onSurface, flex: 1 }]}
+                  onPress={() => openStep(index)}
+                >
+                  {s}
+                </Text>
+                <RowActions
+                  name={`l’étape ${index + 1}`}
+                  first={index === 0}
+                  last={index === steps.length - 1}
+                  reorder={reorderSteps}
+                  onMove={(d) => setSteps((prev) => moveItem(prev, index, d))}
+                  onRemove={() => setSteps((prev) => removeItem(prev, index))}
+                />
               </View>
             ))}
           </View>
@@ -406,7 +557,7 @@ export default function NouvelleRecetteScreen() {
             label="Ajouter une étape"
             variant="outlined"
             icon="add"
-            onPress={() => setShowStepModal(true)}
+            onPress={() => openStep(null)}
           />
         </View>
 
@@ -444,7 +595,7 @@ export default function NouvelleRecetteScreen() {
               },
             ]}
           >
-            <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>Ajouter un ingrédient</Text>
+            <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>{ingEdit === null ? 'Ajouter un ingrédient' : 'Modifier l’ingrédient'}</Text>
             <ScrollView style={{ maxHeight: PICKER_MAX }}>
               <View style={[styles.wrap, { gap: spacing[1] }]}>
                 {ALL_INGREDIENTS.map((id) => {
@@ -488,7 +639,7 @@ export default function NouvelleRecetteScreen() {
             </View>
             <View style={[styles.row, { justifyContent: 'flex-end', gap: spacing[2] }]}>
               <Button label="Annuler" variant="text" onPress={() => setShowIngModal(false)} />
-              <Button label="Ajouter" variant="filled" onPress={handleAddIngredient} />
+              <Button label={ingEdit === null ? 'Ajouter' : 'Enregistrer'} variant="filled" onPress={handleAddIngredient} />
             </View>
           </View>
         </View>
@@ -516,7 +667,7 @@ export default function NouvelleRecetteScreen() {
               },
             ]}
           >
-            <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>Ajouter une étape</Text>
+            <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>{stepEdit === null ? 'Ajouter une étape' : `Modifier l’étape ${stepEdit + 1}`}</Text>
             <TextInput
               value={stepText}
               onChangeText={setStepText}
@@ -539,7 +690,7 @@ export default function NouvelleRecetteScreen() {
             />
             <View style={[styles.row, { justifyContent: 'flex-end', gap: spacing[2] }]}>
               <Button label="Annuler" variant="text" onPress={() => setShowStepModal(false)} />
-              <Button label="Ajouter" variant="filled" onPress={handleAddStep} />
+              <Button label={stepEdit === null ? 'Ajouter' : 'Enregistrer'} variant="filled" onPress={handleAddStep} />
             </View>
           </View>
         </View>
@@ -548,8 +699,31 @@ export default function NouvelleRecetteScreen() {
   );
 }
 
+// Actions d'une ligne : modifier, monter, descendre, retirer. Pas de glisser-déposer : ces boutons marchent aussi
+// au clavier et avec VoiceOver.
+// Hors réorganisation : un appui sur la ligne la modifie, la croix la retire. En réorganisation (bouton « Réorganiser »
+// de la section, comme le mode édition d'une liste iOS) : monter et descendre.
+function RowActions({ name, first, last, reorder, onMove, onRemove }: {
+  name: string;
+  first: boolean;
+  last: boolean;
+  reorder: boolean;
+  onMove: (direction: -1 | 1) => void;
+  onRemove: () => void;
+}) {
+  if (!reorder) return <IconButton icon="close" label={`Retirer ${name}`} onPress={onRemove} />;
+  return (
+    <View style={styles.actions}>
+      <IconButton icon="arrow-upward" label={`Monter ${name}`} disabled={first} onPress={() => onMove(-1)} />
+      <IconButton icon="arrow-downward" label={`Descendre ${name}`} disabled={last} onPress={() => onMove(1)} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  actions: { flexDirection: 'row', alignItems: 'center' },
+  photoEmpty: { alignItems: 'center', justifyContent: 'center' },
   scroll: { flexGrow: 1 },
   input: { borderWidth: 1 },
   row: { flexDirection: 'row' },

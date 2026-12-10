@@ -15,8 +15,7 @@ import { ExpressiveShape } from '../../components/ui/ExpressiveShape';
 import { IconButton } from '../../components/ui/IconButton';
 import { Tag } from '../../components/ui/Tag';
 import { entering, useReduceMotion } from '../../components/ui/motion';
-import { usePlanning } from '../../features/planning/planningStore';
-import { DAYS, dayIndex, dayTitle, findMeal, fromWeekKey } from '../../features/planning/week';
+import { AddToPlanSheet } from '../../components/sheets/AddToPlanSheet';
 import { BODY_SCALE, TITLE_SCALE, TopAppBar } from '../../components/ui/TopAppBar';
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
 import { OfflineBanner } from '../../components/ui/OfflineBanner';
@@ -37,32 +36,22 @@ export default function RecipeDetailScreen() {
   const { colors, type, shape, spacing } = useTheme();
   // En très grande taille de texte : statistiques l'une sous l'autre.
   const stacked = useWindowDimensions().fontScale >= 1.5;
-  const { plan, slots, assign, weekStart } = usePlanning();
+
   const { status, reload, findRecipe, inLibrary, saveRecipe, ingredients, store, recipeCost, portionCost } = useCatalog();
   const recipe = findRecipe(id);
   // Contenu, chargement, introuvable (vide) ou erreur (l'état peut être forcé en développement, pour les captures).
   const view = applyForced(status === 'ready' ? (recipe ? 'ready' : 'empty') : status, useForcedState());
   const [message, setMessage] = useState<string | null>(null);
+  // Photo d'une page importée qui refuse de s'afficher hors de son site : la fiche reprend sa forme décorative.
+  const [photoBroken, setPhotoBroken] = useState(false);
 
   const say = (text: string) => {
     setMessage(text);
     AccessibilityInfo.announceForAccessibility(text);
   };
 
-  // Prochain créneau libre de la semaine, à partir d'aujourd'hui, parmi les créneaux choisis à l'onboarding.
-  const handleAddToPlan = () => {
-    if (!recipe) return;
-    const today = new Date();
-    for (let i = dayIndex(today); i < DAYS.length; i++) {
-      const free = slots.find((slot) => !findMeal(plan, i, slot)?.recipeId);
-      if (free) {
-        assign(i, free, recipe.id);
-        say(`Ajouté au planning : ${dayTitle(fromWeekKey(weekStart), i)}, ${free}`);
-        return;
-      }
-    }
-    say('Ta semaine est complète. Retire un repas dans l’onglet Semaine pour faire de la place.');
-  };
+  // « Ajouter au planning » ouvre une feuille où l'on choisit le jour et le repas.
+  const [planning, setPlanning] = useState(false);
 
   const handleImport = () => {
     if (!recipe) return;
@@ -100,7 +89,7 @@ export default function RecipeDetailScreen() {
   const perPortion = portionCost(recipe);
   const storeName = STORES[store];
   const imported = inLibrary(recipe.id);
-  const photo = recipeImage(recipe.image);
+  const photo = photoBroken ? null : recipeImage(recipe.image);
   const sourceHost = recipe.sourceUrl ? new URL(recipe.sourceUrl).hostname.replace(/^www\./, '') : null;
 
   return (
@@ -123,6 +112,7 @@ export default function RecipeDetailScreen() {
             <Image
               source={photo}
               cachePolicy="disk"
+              onError={() => setPhotoBroken(true)}
               contentFit="cover"
               accessibilityIgnoresInvertColors
               style={[styles.photo, { top: insets.top + spacing[5], borderRadius: shape.xl }]}
@@ -139,6 +129,15 @@ export default function RecipeDetailScreen() {
           </View>
           <View style={[styles.heroBar, { top: insets.top + spacing[2], left: spacing[3], right: spacing[3] }]}>
             <IconButton icon="arrow-back" label="Retour" variant="tonal" onPress={() => router.back()} />
+            {imported ? (
+              <IconButton
+                icon="edit"
+                label="Modifier la recette"
+                hint="Nom, photo, ingrédients, étapes et étiquettes"
+                variant="tonal"
+                onPress={() => router.push({ pathname: '/recipe/nouvelle', params: { id: recipe.id } })}
+              />
+            ) : null}
           </View>
           <View style={[styles.heroTitle, { marginLeft: spacing[6], marginBottom: spacing[5], gap: spacing[2] }]}>
             <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineLarge, { color: colors.onTertiaryContainer }]}>{recipe.name}</Text>
@@ -224,11 +223,11 @@ export default function RecipeDetailScreen() {
         {imported ? (
           <Button
             label="Ajouter au planning"
-            hint="Ajoute cette recette au prochain créneau libre de ta semaine"
+            hint="Choisis le jour et le repas"
             size="m"
             block
             icon="edit-calendar"
-            onPress={handleAddToPlan}
+            onPress={() => setPlanning(true)}
           />
         ) : (
           <Button
@@ -240,6 +239,7 @@ export default function RecipeDetailScreen() {
           />
         )}
       </View>
+      <AddToPlanSheet recipe={planning ? recipe : null} onClose={() => setPlanning(false)} onAdded={say} />
     </View>
   );
 }

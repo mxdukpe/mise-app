@@ -56,6 +56,15 @@ export const INGREDIENTS: Record<string, Ingredient> = {
   gboma: { name: 'Gboma (surgelé)', recipeName: 'Gboma', aisle: 'fruits', unit: 'g', pack: 400, price: { afrique: 3 } },
   gombo: { name: 'Gombos (surgelés)', recipeName: 'Gombos', aisle: 'fruits', unit: 'g', pack: 500, price: { afrique: 2.8 } },
   poissonfume: { name: 'Poisson fumé', aisle: 'frais', unit: 'g', pack: 200, price: { afrique: 4.5 } },
+  // Petit-déjeuner et goûter (phase 3). Prix d'exemple, à corriger en magasin.
+  sucre: { name: 'Sucre en poudre', recipeName: 'Sucre', aisle: 'epicerie', unit: 'g', pack: 1000, price: { aldi: 0.99, auchan: 1.15 } },
+  banane: { name: 'Bananes', recipeName: 'Banane', aisle: 'fruits', unit: 'pc', pack: 1, price: { aldi: 0.25, auchan: 0.29 } },
+  avoine: { name: 'Flocons d’avoine', aisle: 'epicerie', unit: 'g', pack: 500, price: { aldi: 0.79, auchan: 0.95 } },
+  cacahuete: { name: 'Beurre de cacahuète', aisle: 'epicerie', unit: 'g', pack: 350, price: { aldi: 2.29, auchan: 2.59 } },
+  miel: { name: 'Miel', aisle: 'epicerie', unit: 'g', pack: 250, price: { aldi: 2.49, auchan: 2.89 } },
+  pain: { name: 'Pain de mie', aisle: 'boulangerie', unit: 'pc', pack: 14, price: { aldi: 0.95, auchan: 1.09 } },
+  levure: { name: 'Levure boulangère (sachets)', recipeName: 'Sachet de levure boulangère', aisle: 'epicerie', unit: 'pc', pack: 5, price: { aldi: 0.89, auchan: 1.05 } },
+  cannelle: { name: 'Cannelle moulue', recipeName: 'Cannelle', aisle: 'epicerie', unit: 'g', pack: 40, price: { aldi: 0.99, auchan: 1.25 } },
 };
 
 // Recettes de départ : de vraies recettes (quantités, étapes complètes), écrites pour Mise. Les plats béninois sont
@@ -280,6 +289,68 @@ export const RECIPES: Recipe[] = [
       'Couvre 2 minutes pour que le gari gonfle, puis sers chaud.',
     ],
   },
+  // Petit-déjeuner et goûter (phase 3) : proposés en premier pour ces repas, grâce aux étiquettes « petit-déj » et « goûter ».
+  {
+    id: 'porridge', name: 'Porridge banane-cacahuète', time: 10, servings: 2, shape: 'sunny', tone: 'warning', source: 'demarrage',
+    tags: ['petit-déj', 'rapide', 'pas cher', 'végé'],
+    ingredients: [{ id: 'avoine', qty: 120 }, { id: 'lait', qty: 400 }, { id: 'banane', qty: 2 }, { id: 'cacahuete', qty: 30 }, { id: 'miel', qty: 15 }],
+    steps: [
+      'Verse les flocons d’avoine et le lait dans une casserole, avec une pincée de sel.',
+      'Fais chauffer à feu moyen 5 minutes en remuant, jusqu’à ce que le porridge épaississe.',
+      'Écrase une banane et mélange-la au porridge hors du feu.',
+      'Sers dans deux bols, avec la seconde banane en rondelles, le beurre de cacahuète et un filet de miel.',
+    ],
+  },
+  {
+    id: 'bouillie', name: 'Bouillie de maïs', time: 20, servings: 2, shape: 'cookie', tone: 'secondary', source: 'demarrage',
+    tags: ['petit-déj', 'béninois', 'pas cher', 'végé'],
+    ingredients: [{ id: 'mais_farine', qty: 80 }, { id: 'sucre', qty: 40 }, { id: 'lait', qty: 200 }, { id: 'citron', qty: 1 }],
+    steps: [
+      'Délaye la farine de maïs dans 25 cl d’eau froide, sans grumeaux.',
+      'Porte 50 cl d’eau à ébullition, puis verse la farine délayée en fouettant sans arrêt.',
+      'Laisse cuire 10 minutes à feu doux en remuant : la bouillie doit napper la cuillère.',
+      'Hors du feu, ajoute le sucre et le jus du citron. Sers bien chaud, avec un trait de lait.',
+    ],
+  },
+  {
+    id: 'painperdu', name: 'Pain perdu à la cannelle', time: 15, servings: 2, shape: 'flower', tone: 'tertiary', source: 'demarrage',
+    tags: ['petit-déj', 'goûter', 'rapide', 'pas cher', 'végé'],
+    ingredients: [{ id: 'pain', qty: 4 }, { id: 'oeuf', qty: 2 }, { id: 'lait', qty: 150 }, { id: 'sucre', qty: 20 }, { id: 'cannelle', qty: 2 }, { id: 'beurre', qty: 15 }],
+    steps: [
+      'Bats les œufs avec le lait, le sucre et la cannelle dans une assiette creuse.',
+      'Trempe les tranches de pain quelques secondes de chaque côté.',
+      'Fais-les dorer dans le beurre, 2 minutes par face à feu moyen. Sers tiède.',
+    ],
+  },
+  {
+    id: 'crepes', name: 'Crêpes maison', time: 30, servings: 4, shape: 'sunny', tone: 'primary', source: 'demarrage',
+    tags: ['goûter', 'pas cher', 'végé'],
+    ingredients: [{ id: 'farine', qty: 250 }, { id: 'oeuf', qty: 3 }, { id: 'lait', qty: 500 }, { id: 'sucre', qty: 30 }, { id: 'huile', qty: 15 }],
+    steps: [
+      'Mets la farine, le sucre et une pincée de sel dans un saladier. Creuse un puits et casse les œufs au centre.',
+      'Fouette en versant le lait petit à petit, puis l’huile, jusqu’à une pâte lisse.',
+      'Laisse reposer au moins 30 minutes si tu as le temps : les crêpes seront plus souples.',
+      'Fais cuire chaque crêpe 1 à 2 minutes par face dans une poêle chaude légèrement huilée.',
+    ],
+  },
+  {
+    id: 'yovodoko', name: 'Yovo doko (beignets)', time: 90, servings: 6, shape: 'clover', tone: 'warning', source: 'demarrage',
+    tags: ['goûter', 'béninois', 'pas cher', 'végé'],
+    ingredients: [{ id: 'farine', qty: 500 }, { id: 'sucre', qty: 100 }, { id: 'levure', qty: 1 }, { id: 'huile', qty: 500 }],
+    steps: [
+      'Mélange la farine, le sucre, la levure et une pincée de sel.',
+      'Ajoute environ 35 cl d’eau tiède petit à petit, en battant à la main : la pâte doit être épaisse et collante.',
+      'Couvre et laisse lever 1 heure dans un endroit tiède : elle doit doubler de volume.',
+      'Fais chauffer l’huile dans une casserole profonde. Forme des boules de pâte avec les doigts mouillés et laisse-les tomber dans l’huile.',
+      'Fais frire 4 à 5 minutes en les retournant, jusqu’à ce qu’elles soient bien dorées. Égoutte sur du papier absorbant.',
+    ],
+  },
+  {
+    id: 'yaourtbanane', name: 'Yaourt, banane et miel', time: 5, servings: 2, shape: 'cookie', tone: 'primary', source: 'demarrage',
+    tags: ['goûter', 'petit-déj', 'rapide', 'léger', 'végé'],
+    ingredients: [{ id: 'yaourt', qty: 250 }, { id: 'banane', qty: 1 }, { id: 'miel', qty: 15 }, { id: 'avoine', qty: 20 }],
+    steps: ['Coupe la banane en rondelles.', 'Répartis le yaourt dans deux bols, ajoute la banane, les flocons d’avoine et un filet de miel.'],
+  },
 ];
 
 // Idées de l'écran Découvrir : exemples du prototype, servis par services/discover.ts en attendant l'API (phase 8).
@@ -330,6 +401,19 @@ export const SAMPLE_WEEK: { day: number; slot: Slot; recipeId: string; prepared?
   { day: 5, slot: 'midi', recipeId: 'chili' },
   { day: 5, slot: 'soir', recipeId: 'wraps' },
   { day: 6, slot: 'soir', recipeId: 'riz' },
+  // Petit-déjeuner et goûter : affichés seulement si ces repas sont choisis dans les réglages.
+  { day: 0, slot: 'matin', recipeId: 'porridge', prepared: true },
+  { day: 1, slot: 'matin', recipeId: 'bouillie' },
+  { day: 2, slot: 'matin', recipeId: 'porridge' },
+  { day: 3, slot: 'matin', recipeId: 'painperdu' },
+  { day: 4, slot: 'matin', recipeId: 'bouillie' },
+  { day: 5, slot: 'matin', recipeId: 'painperdu' },
+  { day: 6, slot: 'matin', recipeId: 'porridge' },
+  { day: 0, slot: 'gouter', recipeId: 'yaourtbanane' },
+  { day: 2, slot: 'gouter', recipeId: 'crepes' },
+  { day: 3, slot: 'gouter', recipeId: 'crepes' },
+  { day: 5, slot: 'gouter', recipeId: 'yovodoko' },
+  { day: 6, slot: 'gouter', recipeId: 'yovodoko' },
 ];
 
 // Supermarchés autour de la position simulée du prototype (x, y en % de la carte illustrée).

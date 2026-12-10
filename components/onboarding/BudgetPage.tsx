@@ -1,11 +1,10 @@
-import React, { useEffect, useRef } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../../ThemeProvider';
-import { BUDGET, OnboardingAnswers, PREFERENCES, Preference, stepBudget } from '../../features/settings/settings';
-import { Slot } from '../../data/model';
+import { BUDGET, OnboardingAnswers, PREFERENCES, Preference, clampBudget, stepBudget, toggleSlot } from '../../features/settings/settings';
+import { SLOTS, SLOT_LABELS } from '../../features/planning/week';
 import { Button } from '../ui/Button';
-import { ButtonGroup } from '../ui/ButtonGroup';
 import { Chip } from '../ui/Chip';
 import { IconButton } from '../ui/IconButton';
 import { PageDots } from '../ui/PageDots';
@@ -14,15 +13,7 @@ import { TITLE_SCALE } from '../ui/TopAppBar';
 
 // Montant en Fraunces 57/64 (display-large M3) : pas de token à cette taille dans theme.ts.
 const FIGURE = { fontSize: 57, lineHeight: 64 };
-
-type Meals = 'midi' | 'soir' | 'both';
-const MEALS: { value: Meals; label: string }[] = [
-  { value: 'midi', label: 'Midi' },
-  { value: 'soir', label: 'Soir' },
-  { value: 'both', label: 'Les deux' },
-];
-const mealsOf = (slots: Slot[]): Meals => (slots.length === 2 ? 'both' : slots[0]);
-const slotsOf = (meals: Meals): Slot[] => (meals === 'both' ? ['midi', 'soir'] : [meals]);
+const DIGIT_WIDTH = 34; // largeur d'un chiffre en Fraunces 57 (chiffres tabulaires)
 
 type Props = {
   index: number;
@@ -56,7 +47,16 @@ export function BudgetPage({ index, answers, onChange, onGoTo, onSkip }: Props) 
 
   const setBudget = (weeklyBudget: number) => {
     onChange({ ...answers, weeklyBudget });
+    setDraft(null);
     AccessibilityInfo.announceForAccessibility(`${weeklyBudget} euros par semaine`);
+  };
+  // Montant tapé au clavier : gardé tel quel pendant la saisie, ramené entre le minimum et le maximum en sortant du champ.
+  const [draft, setDraft] = useState<string | null>(null);
+  const shownBudget = draft ?? String(answers.weeklyBudget);
+  const commitDraft = () => {
+    if (draft === null) return;
+    const n = parseInt(draft, 10);
+    setBudget(Number.isFinite(n) ? clampBudget(n) : answers.weeklyBudget);
   };
   const togglePreference = (p: Preference) =>
     onChange({
@@ -89,12 +89,32 @@ export function BudgetPage({ index, answers, onChange, onGoTo, onSkip }: Props) 
             onPress={() => setBudget(stepBudget(answers.weeklyBudget, -1))}
           />
           <View style={styles.center} accessible accessibilityLabel={`Budget : ${answers.weeklyBudget} euros par semaine`}>
-            <Animated.Text
-              maxFontSizeMultiplier={1.4}
-              style={[type.displaySmall, FIGURE, styles.num, { fontFamily: fonts.display, color: colors.onSurface }, bump]}
-            >
-              {answers.weeklyBudget} €
-            </Animated.Text>
+            <Animated.View style={[styles.figureRow, bump]}>
+              <TextInput
+                value={shownBudget}
+                onChangeText={(t) => setDraft(t.replace(/[^0-9]/g, '').slice(0, 4))}
+                onFocus={() => setDraft(String(answers.weeklyBudget))}
+                onBlur={commitDraft}
+                onSubmitEditing={commitDraft}
+                keyboardType="number-pad"
+                inputMode="numeric"
+                returnKeyType="done"
+                selectTextOnFocus
+                maxFontSizeMultiplier={1.4}
+                accessibilityLabel="Budget par semaine, en euros"
+                accessibilityHint="Tape le montant de ton choix"
+                // Largeur selon le nombre de chiffres : sans elle, le champ du navigateur prend sa largeur par défaut
+                // (20 caractères) et pousse le bouton « + » hors de l'écran.
+                style={[
+                  type.displaySmall,
+                  FIGURE,
+                  styles.num,
+                  styles.input,
+                  { width: Math.max(2, shownBudget.length) * DIGIT_WIDTH + 8, height: FIGURE.lineHeight, fontFamily: fonts.display, color: colors.onSurface, borderBottomColor: colors.outlineVariant },
+                ]}
+              />
+              <Text maxFontSizeMultiplier={1.4} style={[type.displaySmall, FIGURE, { fontFamily: fonts.display, color: colors.onSurface }]}> €</Text>
+            </Animated.View>
             <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>par semaine</Text>
           </View>
           <IconButton
@@ -114,12 +134,17 @@ export function BudgetPage({ index, answers, onChange, onGoTo, onSkip }: Props) 
 
       <View style={{ gap: spacing[2] }}>
         <Text style={[type.labelLarge, { color: colors.onSurface }]}>Repas à planifier</Text>
-        <ButtonGroup
-          label="Repas à planifier"
-          options={MEALS}
-          value={mealsOf(answers.slots)}
-          onChange={(m) => onChange({ ...answers, slots: slotsOf(m) })}
-        />
+        <View style={[styles.wrap, { gap: spacing[2] }]}>
+          {SLOTS.map((slot) => (
+            <Chip
+              key={slot}
+              label={SLOT_LABELS[slot]}
+              accessibilityLabel={SLOT_LABELS[slot]}
+              selected={answers.slots.includes(slot)}
+              onPress={() => onChange({ ...answers, slots: toggleSlot(answers.slots, slot) })}
+            />
+          ))}
+        </View>
       </View>
 
       <View style={{ gap: spacing[2] }}>
@@ -131,6 +156,7 @@ export function BudgetPage({ index, answers, onChange, onGoTo, onSkip }: Props) 
             <Chip key={p} label={p} accessibilityLabel={p} selected={answers.preferences.includes(p)} onPress={() => togglePreference(p)} />
           ))}
         </View>
+        <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Il manque la tienne ? Tu pourras écrire tes propres préférences dans Réglages.</Text>
       </View>
 
       <View style={styles.spacer} />
@@ -154,6 +180,8 @@ const styles = StyleSheet.create({
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   center: { alignItems: 'center' },
   num: { fontVariant: ['tabular-nums'] },
+  figureRow: { flexDirection: 'row', alignItems: 'baseline' },
+  input: { textAlign: 'center', borderBottomWidth: 2, paddingVertical: 0, paddingHorizontal: 0 },
   chips: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap' },
   spacer: { flexGrow: 1 },

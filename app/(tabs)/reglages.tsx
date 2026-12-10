@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
-import { SHOPS, STORES, StoreId } from '../../data/model';
+import { ESTIMATED_FROM, SHOPS, STORES, StoreId, isEstimated } from '../../data/model';
 import { resetLocalData } from '../../db/reset';
 import { push } from '../../features/sync/sync';
 import { askNotifications, notificationsAllowed, sendTestReminder } from '../../features/notifications/notifications';
@@ -14,7 +14,9 @@ import { euro, listQty } from '../../features/format';
 import { usePlanning } from '../../features/planning/planningStore';
 import { NO_OVERRIDES, keptPrices } from '../../features/prices/prices';
 import { useSettings } from '../../features/settings/SettingsProvider';
-import { BUDGET, MealsChoice, PORTIONS, PREFERENCES, ThemeMode, mealsChoice, slotsOf, stepBudget, stepPortions, withStore } from '../../features/settings/settings';
+import { BUDGET, PORTIONS, PREFERENCES, ThemeMode, clampBudget, cleanPreference, stepBudget, stepPortions, toggleSlot, withStore } from '../../features/settings/settings';
+import { SLOTS, SLOT_LABELS } from '../../features/planning/week';
+import { TextField } from '../../components/ui/TextField';
 import { Button } from '../../components/ui/Button';
 import { ButtonGroup } from '../../components/ui/ButtonGroup';
 import { Chip } from '../../components/ui/Chip';
@@ -37,12 +39,8 @@ const FORCED: { value: ForcedState | null; label: string }[] = [
 
 type SheetKind = 'budget' | 'meals' | 'portions' | 'stores' | 'diet' | 'prices' | 'delete' | null;
 
-const MEALS: { value: MealsChoice; label: string }[] = [
-  { value: 'midi', label: 'Midi' },
-  { value: 'soir', label: 'Soir' },
-  { value: 'both', label: 'Les deux' },
-];
-const MEALS_TEXT: Record<MealsChoice, string> = { midi: 'Midi', soir: 'Soir', both: 'Midi et soir' };
+// « Les 4 repas », ou la liste : « Midi, Dîner ».
+const slotsText = (slots: readonly string[]) => (slots.length === SLOTS.length ? 'Les 4 repas' : SLOTS.filter((s) => slots.includes(s)).map((s) => SLOT_LABELS[s]).join(', '));
 
 const THEMES: { value: ThemeMode; label: string }[] = [
   { value: 'light', label: 'Clair' },
@@ -77,6 +75,9 @@ export default function ReglagesScreen() {
   const [sheet, setSheet] = useState<SheetKind>(null);
   // Message à afficher une fois la feuille fermée (la snackbar de l'écran, pas celle de la feuille).
   const [after, setAfter] = useState<string | null>(null);
+  const [budgetText, setBudgetText] = useState('');
+  const [newPref, setNewPref] = useState('');
+  const [prefError, setPrefError] = useState<string | null>(null);
 
   if (!settings) return null;
   const corrected = keptPrices(prices.overrides);
@@ -167,7 +168,7 @@ export default function ReglagesScreen() {
         <Section title="Planification">
           <ListGroup>
             <SettingRow icon="savings" label="Budget hebdomadaire" value={`${settings.weeklyBudget} €`} onPress={() => setSheet('budget')} />
-            <SettingRow icon="restaurant" label="Repas planifiés" value={MEALS_TEXT[mealsChoice(settings.slots)]} onPress={() => setSheet('meals')} />
+            <SettingRow icon="restaurant" label="Repas planifiés" value={slotsText(settings.slots)} onPress={() => setSheet('meals')} />
             <SettingRow icon="group" label="Portions" value={String(settings.portions)} onPress={() => setSheet('portions')} />
             <SettingRow icon="storefront" label="Mes magasins" value={myStores} onPress={() => setSheet('stores')} />
             <SettingRow
@@ -266,19 +267,48 @@ export default function ReglagesScreen() {
             ))}
           </View>
         </View>
-        <Button label="Terminé" size="m" block onPress={() => close()} />
-      </Sheet>
-
-      <Sheet visible={sheet === 'meals'} onClose={() => close()} onDismissed={dismissed} eyebrow="Planification" title="Repas planifiés">
-        <ButtonGroup
-          label="Repas planifiés"
-          options={MEALS}
-          value={mealsChoice(settings.slots)}
-          onChange={(m) => {
-            update((s) => ({ ...s, slots: slotsOf(m) }));
+        <TextField
+          label="Ou tape ton montant"
+          value={budgetText}
+          onChangeText={(t) => setBudgetText(t.replace(/[^0-9]/g, '').slice(0, 3))}
+          suffix="€"
+          keyboardType="number-pad"
+          returnKeyType="done"
+          support={`Entre ${BUDGET.min} et ${BUDGET.max} € par semaine`}
+          onSubmitEditing={() => {
+            const n = parseInt(budgetText, 10);
+            if (Number.isFinite(n)) setBudget(clampBudget(n));
+            setBudgetText('');
+          }}
+        />
+        <Button
+          label="Terminé"
+          size="m"
+          block
+          onPress={() => {
+            const n = parseInt(budgetText, 10);
+            if (Number.isFinite(n)) setBudget(clampBudget(n));
+            setBudgetText('');
             close();
           }}
         />
+      </Sheet>
+
+      <Sheet visible={sheet === 'meals'} onClose={() => close()} onDismissed={dismissed} eyebrow="Planification" title="Repas planifiés">
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+          Les repas que tu planifies chaque semaine. Les autres restent cachés dans Semaine.
+        </Text>
+        <View style={[styles.prefChips, { gap: spacing[2] }]}>
+          {SLOTS.map((slot) => (
+            <Chip
+              key={slot}
+              label={SLOT_LABELS[slot]}
+              selected={settings.slots.includes(slot)}
+              onPress={() => update((s) => ({ ...s, slots: toggleSlot(s.slots, slot) }))}
+            />
+          ))}
+        </View>
+        <Button label="Terminé" size="m" block onPress={() => close()} />
       </Sheet>
 
       <Sheet visible={sheet === 'portions'} onClose={() => close()} onDismissed={dismissed} eyebrow="Planification" title="Portions par recette">
@@ -295,17 +325,24 @@ export default function ReglagesScreen() {
 
       <Sheet visible={sheet === 'stores'} onClose={() => close()} onDismissed={dismissed} eyebrow="Planification" title="Mes magasins">
         {(Object.keys(STORES) as StoreId[]).map((id) => (
-          <SwitchRow key={id} label={STORES[id]} support="Prix et ordre des rayons" value={settings.stores.includes(id)} onChange={(on) => toggleStore(id, on)} />
+          <SwitchRow
+            key={id}
+            label={STORES[id]}
+            support={isEstimated(id) ? `Prix estimés d’après ${STORES[ESTIMATED_FROM[id]!]}, à corriger en rayon` : 'Prix et ordre des rayons'}
+            value={settings.stores.includes(id)}
+            onChange={(on) => toggleStore(id, on)}
+          />
         ))}
         <Button label="Terminé" size="m" block onPress={() => close()} />
       </Sheet>
 
       <Sheet visible={sheet === 'diet'} onClose={() => close()} onDismissed={dismissed} eyebrow="Planification" title="Préférences alimentaires">
         <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
-          Végétarien, Riche en protéines et Plus léger guident « Planifier pour moi » et le choix d’une recette.
+          Végétarien, Riche en protéines et Plus léger guident « Planifier pour moi » et le choix d’une recette. Une préférence à toi
+          (« Épicé ») fait passer d’abord les recettes qui ont l’étiquette du même nom.
         </Text>
         <View style={[styles.prefChips, { gap: spacing[2] }]}>
-          {PREFERENCES.map((p) => (
+          {[...PREFERENCES, ...(settings.customPreferences ?? [])].map((p) => (
             <Chip
               key={p}
               label={p}
@@ -316,6 +353,36 @@ export default function ReglagesScreen() {
             />
           ))}
         </View>
+        <TextField
+          label="Ajouter une préférence"
+          value={newPref}
+          onChangeText={(t) => {
+            setNewPref(t);
+            setPrefError(null);
+          }}
+          placeholder="Épicé, Sans fruits de mer…"
+          returnKeyType="done"
+          error={prefError}
+          onSubmitEditing={() => {
+            const all = [...PREFERENCES, ...(settings.customPreferences ?? [])];
+            const label = cleanPreference(newPref, all);
+            if (!label) {
+              setPrefError(newPref.trim() ? 'Cette préférence est déjà dans la liste' : null);
+              return;
+            }
+            update((s) => ({ ...s, customPreferences: [...(s.customPreferences ?? []), label], preferences: [...s.preferences, label] }));
+            setNewPref('');
+          }}
+        />
+        {(settings.customPreferences ?? []).length ? (
+          <Button
+            label="Retirer mes préférences ajoutées"
+            variant="text"
+            onPress={() =>
+              update((s) => ({ ...s, preferences: s.preferences.filter((p) => !(s.customPreferences ?? []).includes(p)), customPreferences: [] }))
+            }
+          />
+        ) : null}
         <Button label="Terminé" size="m" block onPress={() => close()} />
       </Sheet>
 

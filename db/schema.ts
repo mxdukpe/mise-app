@@ -148,6 +148,10 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
     await seedDemo(db, new Date());
     await db.execAsync('DELETE FROM sync_flag');
   },
+  // 5 : petit-déjeuner et goûter (recettes et ingrédients). Une base neuve les a déjà reçus à l'étape 4.
+  async (db) => {
+    await refreshDemo(db);
+  },
 ];
 
 // Ouvre la base au lancement (`SQLiteProvider` → `onInit`) : applique les migrations manquantes, chacune dans une transaction.

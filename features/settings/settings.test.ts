@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { DEFAULT_ANSWERS, KeyValueStore, loadSettings, mealsChoice, saveAnswers, saveSettings, skipOnboarding, slotsOf, stepBudget, stepPortions, withStore } from './settings';
+import { DEFAULT_ANSWERS, KeyValueStore, clampBudget, cleanPreference, loadSettings, saveAnswers, saveSettings, skipOnboarding, stepBudget, stepPortions, toggleSlot, withStore } from './settings';
 
 const memoryStore = (): KeyValueStore => {
   const data = new Map<string, string>();
@@ -44,8 +44,8 @@ describe('réponses de l’onboarding', () => {
     await skipOnboarding(store);
     expect(await loadSettings(store)).toEqual({
       weeklyBudget: 40,
-      slots: ['midi', 'soir'],
-      preferences: ['Végétarien'],
+      slots: ['matin', 'midi', 'gouter', 'soir'],
+      preferences: [],
       stores: ['aldi', 'auchan'],
       nearbyStores: true,
       currentStore: 'aldi',
@@ -57,11 +57,11 @@ describe('réponses de l’onboarding', () => {
     });
   });
 
-  it('change le budget par pas de 5 €, entre 10 et 200 €', () => {
+  it('change le budget par pas de 5 €, entre 5 et 999 €', () => {
     expect(stepBudget(40, 1)).toBe(45);
     expect(stepBudget(40, -1)).toBe(35);
-    expect(stepBudget(10, -1)).toBe(10);
-    expect(stepBudget(200, 1)).toBe(200);
+    expect(stepBudget(5, -1)).toBe(5);
+    expect(stepBudget(999, 1)).toBe(999);
   });
 
   it('garde le magasin choisi dans Courses', async () => {
@@ -87,11 +87,22 @@ describe('réglages', () => {
     expect(stepPortions(8, 1)).toBe(8);
   });
 
-  it('traduit les repas planifiés en créneaux', () => {
-    expect(mealsChoice(['midi', 'soir'])).toBe('both');
-    expect(mealsChoice(['soir'])).toBe('soir');
-    expect(slotsOf('both')).toEqual(['midi', 'soir']);
-    expect(slotsOf('midi')).toEqual(['midi']);
+  it('coche et décoche les repas, dans l’ordre de la journée, sans jamais tout retirer', () => {
+    expect(toggleSlot(['soir'], 'matin')).toEqual(['matin', 'soir']);
+    expect(toggleSlot(['matin', 'midi', 'gouter', 'soir'], 'gouter')).toEqual(['matin', 'midi', 'soir']);
+    expect(toggleSlot(['midi'], 'midi')).toEqual(['midi']);
+  });
+
+  it('garde un budget tapé au clavier entre 5 et 999 €', () => {
+    expect(clampBudget(37)).toBe(37);
+    expect(clampBudget(0)).toBe(5);
+    expect(clampBudget(5000)).toBe(999);
+  });
+
+  it('nettoie une préférence écrite à la main et refuse les doublons', () => {
+    expect(cleanPreference('  épicé  ', [])).toBe('Épicé');
+    expect(cleanPreference('vegetarien', ['Végétarien'])).toBeNull();
+    expect(cleanPreference('   ', [])).toBeNull();
   });
 
   it('garde au moins un magasin et suit le magasin restant', async () => {

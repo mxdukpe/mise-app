@@ -19,10 +19,12 @@ describe('distances et carte', () => {
 });
 
 describe('enseignes', () => {
-  it('reconnaît Aldi et Auchan, garde les autres', () => {
+  it('reconnaît Aldi, Auchan, Lidl et Carrefour, garde les autres', () => {
     expect(brandOf({ brand: 'ALDI' })).toBe('aldi');
     expect(brandOf({ name: 'Auchan Supermarché' })).toBe('auchan');
-    expect(brandOf({ brand: 'Carrefour Market' })).toBe('carrefour-market');
+    expect(brandOf({ brand: 'Carrefour Market' })).toBe('carrefour');
+    expect(brandOf({ name: 'Lidl' })).toBe('lidl');
+    expect(brandOf({ brand: 'Intermarché Super' })).toBe('intermarche-super');
   });
 });
 

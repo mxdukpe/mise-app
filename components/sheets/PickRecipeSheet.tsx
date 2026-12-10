@@ -5,7 +5,7 @@ import { Recipe, Slot } from '../../data/model';
 import { useCatalog } from '../../features/catalog/CatalogProvider';
 import { euro } from '../../features/format';
 import { usePlanning } from '../../features/planning/planningStore';
-import { dayTitle, fromWeekKey } from '../../features/planning/week';
+import { SLOT_LABELS, dayTitle, fromWeekKey } from '../../features/planning/week';
 import { rankRecipes } from '../../features/settings/preferences';
 import { useSettings } from '../../features/settings/SettingsProvider';
 import { Chip } from '../ui/Chip';
@@ -48,8 +48,9 @@ export function PickRecipeSheet({ target, onClose, onChosen }: Props) {
   }
 
   const q = query.trim().toLowerCase();
-  // Les préférences des réglages d'abord : végétarien écarte les autres recettes, protéines et léger passent devant.
-  const list = rankRecipes(recipes, settings?.preferences ?? []).filter(
+  // Les recettes faites pour ce repas d'abord (petit-déj, goûter), puis les préférences des réglages : végétarien écarte
+  // les autres recettes, protéines et léger passent devant.
+  const list = rankRecipes(recipes, settings?.preferences ?? [], shown?.slot).filter(
     (r) => tags.every((t) => r.tags.includes(t)) && (!q || r.name.toLowerCase().includes(q)),
   );
 
@@ -67,7 +68,7 @@ export function PickRecipeSheet({ target, onClose, onChosen }: Props) {
       visible={!!target}
       onClose={onClose}
       onDismissed={dismissed}
-      eyebrow={shown ? `${dayTitle(fromWeekKey(weekStart), shown.day)} · ${shown.slot}` : undefined}
+      eyebrow={shown ? `${dayTitle(fromWeekKey(weekStart), shown.day)} · ${SLOT_LABELS[shown.slot]}` : undefined}
       title="Choisir une recette"
     >
       <SearchBar value={query} onChangeText={setQuery} placeholder="Rechercher une recette" label="Rechercher une recette" />
