@@ -232,10 +232,10 @@ export default function RecipeDetailScreen() {
           />
         ) : (
           <Button
-            label="Importer dans mes recettes"
+            label="Ajouter à mes recettes"
             size="m"
             block
-            icon="download"
+            icon="add"
             onPress={handleImport}
           />
         )}

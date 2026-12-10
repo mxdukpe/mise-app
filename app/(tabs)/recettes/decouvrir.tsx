@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -28,7 +28,13 @@ const QUICK = 30; // « Moins de 30 min »
 export default function DecouvrirScreen() {
   const { colors, type, shape, spacing } = useTheme();
   const router = useRouter();
-  const { inLibrary, saveRecipe, showIdeas, portionCost } = useCatalog();
+  const { inLibrary, saveRecipe, showIdeas, portionCost, ingredients, addIngredients } = useCatalog();
+  // Ingrédients du téléphone, lus au moment de la recherche sans la relancer à chaque ajout.
+  const known = useRef(ingredients);
+  useEffect(() => {
+    known.current = ingredients;
+  }, [ingredients]);
+  const [day] = useState(() => Math.floor(Date.now() / 86_400_000));
   const [ideas, setIdeas] = useState<Recipe[]>([]);
   // Résultat de la dernière recherche : rien encore (chargement), prêt ou en erreur. Pendant une nouvelle recherche,
   // les idées précédentes restent affichées.
@@ -44,7 +50,10 @@ export default function DecouvrirScreen() {
     let active = true;
     discoverService
       .search(query)
-      .then((found) => {
+      .then(async ({ recipes: found, ingredients: extra }) => {
+        // Ingrédients que le téléphone n'a pas encore (lardons, semoule…) : ajoutés avant d'afficher les coûts.
+        const missing = Object.fromEntries(Object.entries(extra).filter(([id]) => !known.current[id]));
+        if (Object.keys(missing).length) await addIngredients(missing);
         if (!active) return;
         setIdeas(found);
         showIdeas(found); // pour ouvrir leur fiche
@@ -54,7 +63,7 @@ export default function DecouvrirScreen() {
     return () => {
       active = false;
     };
-  }, [query, showIdeas, attempt]);
+  }, [query, showIdeas, attempt, addIngredients]);
 
   const list = useMemo(
     () => ideas.filter((r) => (!cheap || portionCost(r) < CHEAP) && (!vege || r.tags.includes('végé')) && (!quick || r.time < QUICK)),
@@ -62,7 +71,8 @@ export default function DecouvrirScreen() {
   );
   // Contenu, chargement, aucun résultat ou erreur (l'état peut être forcé en développement, pour les captures).
   const view = applyForced(status === 'ready' ? (list.length ? 'ready' : 'empty') : status, useForcedState());
-  const featured = list.find((r) => r.featured);
+  // « Idée du jour » : une recette différente chaque jour, parmi celles qui passent les filtres.
+  const featured = list.find((r) => r.featured) ?? (query ? undefined : list[day % Math.max(1, list.length)]);
   const rest = list.filter((r) => r !== featured);
 
   const handleImport = (recipe: Recipe) => {
@@ -75,7 +85,7 @@ export default function DecouvrirScreen() {
       <ScrollView contentContainerStyle={{ paddingHorizontal: spacing[3], paddingBottom: spacing[8], gap: spacing[4] }}>
         <TopAppBar
           title="Découvrir"
-          subtitle="Des idées venues d’ailleurs, à importer"
+          subtitle="De vraies recettes, prêtes à ajouter"
           onBack={() => router.back()}
         />
         <OfflineBanner />
@@ -90,9 +100,6 @@ export default function DecouvrirScreen() {
           <Chip label="Végé" selected={vege} onPress={() => setVege(!vege)} />
           <Chip label="Moins de 30 min" selected={quick} onPress={() => setQuick(!quick)} />
         </ScrollView>
-        <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
-          Exemples enregistrés dans l’app : la recherche en ligne arrivera plus tard.
-        </Text>
 
         {view === 'ready' && featured ? (
           <View style={[styles.featured, { backgroundColor: colors.secondaryContainer, borderRadius: shape.xl, padding: spacing[5], gap: spacing[2] }]}>
@@ -114,8 +121,8 @@ export default function DecouvrirScreen() {
                 </View>
               ) : (
                 <Button
-                  label="Importer"
-                  icon="download"
+                  label="Ajouter à mes recettes"
+                  icon="add"
                   onPress={() => handleImport(featured)}
                 />
               )}
@@ -131,8 +138,8 @@ export default function DecouvrirScreen() {
         ) : view === 'error' ? (
           <EmptyState
             tone="error"
-            title="Impossible de charger les idées"
-            text="Le service de recettes ne répond pas. Réessaie dans un instant."
+            title="Impossible de charger les recettes"
+            text="Découvrir a besoin d’internet. Tes recettes, elles, marchent hors ligne."
             action={{ label: 'Réessayer', icon: 'refresh', onPress: retry(() => {
               setStatus('loading');
               setAttempt((n) => n + 1);
