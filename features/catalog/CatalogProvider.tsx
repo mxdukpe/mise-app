@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Ingredient, IngredientId, Recipe, StoreId } from '../../data/model';
+import { Ingredient, IngredientId, Recipe, StoreId, shopFor } from '../../data/model';
 import { loadIngredients, loadOverrides, loadRecipes, saveOverrides, saveRecipe } from '../../db/catalog';
 import { useSnackbar } from '../../components/ui/Snackbar';
 import { useWeekStart } from '../planning/useWeekStart';
@@ -89,8 +89,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       showIdeas: setIdeas,
       store,
       prices,
-      setLinePrice: (id, linePrice, packs, scope) => persistOverrides(withLinePrice(overrides, id, store, linePrice, packs, scope)),
-      resetPrice: (id) => persistOverrides(withoutOverride(overrides, id, store)),
+      setLinePrice: (id, linePrice, packs, scope) =>
+        persistOverrides(withLinePrice(overrides, id, shopFor(ingredients[id], store), linePrice, packs, scope)),
+      resetPrice: (id) => persistOverrides(withoutOverride(overrides, id, shopFor(ingredients[id], store))),
       setOverrides: persistOverrides,
       recipeCost: (recipe) => recipeCost(recipe, prices, store),
       portionCost: (recipe) => portionCost(recipe, prices, store),

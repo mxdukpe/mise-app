@@ -1,9 +1,10 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { seedDemo } from './seed';
+import { refreshDemo, seedDemo } from './seed';
 import { SYNC_TABLES } from '../features/sync/tables';
 
-// Date des lignes jamais modifiées sur ce téléphone (données de démarrage) : toute version en ligne est plus récente.
-export const EPOCH = '1970-01-01T00:00:00.000Z';
+import { EPOCH } from './epoch';
+
+export { EPOCH };
 // Maintenant, au format ISO de JavaScript (toISOString), pour comparer avec les dates de Supabase.
 const NOW = "strftime('%Y-%m-%dT%H:%M:%fZ', 'now')";
 
@@ -96,7 +97,8 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
         demo INTEGER NOT NULL DEFAULT 0
       );
     `);
-    await seedDemo(db, new Date());
+    // Les données de départ ne sont plus chargées ici mais à la migration 4, une fois toutes les colonnes créées
+    // (la recette a gagné une photo à la migration 3). Les bases déjà créées les ont reçues à cette étape.
   },
   // 2 : synchro avec Supabase. Chaque table suit ses changements (updated_at, dirty) par des déclencheurs ; une
   // suppression laisse une trace dans sync_tombstone, pour être envoyée. Quand la synchro écrit elle-même (ou à la
@@ -135,6 +137,16 @@ const MIGRATIONS: ((db: SQLiteDatabase) => Promise<void>)[] = [
       ALTER TABLE recipe ADD COLUMN image TEXT;
       ALTER TABLE recipe ADD COLUMN source_url TEXT;
     `);
+  },
+  // 4 : vraies recettes de départ (quantités, étapes complètes), lasagnes et plats béninois, épicerie africaine.
+  // Base neuve : chargement des données de départ, déclencheurs coupés (lignes datées de 1970, comme avant).
+  // Base existante : mise à jour de ce qui manque ou n'a jamais été modifié.
+  async (db) => {
+    const row = await db.getFirstAsync<{ n: number }>('SELECT COUNT(*) AS n FROM ingredient');
+    if (row?.n) return refreshDemo(db);
+    await db.execAsync('INSERT INTO sync_flag (on_) VALUES (1)');
+    await seedDemo(db, new Date());
+    await db.execAsync('DELETE FROM sync_flag');
   },
 ];
 

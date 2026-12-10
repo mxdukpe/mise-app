@@ -11,6 +11,13 @@ describe('prix corrigés en magasin', () => {
     expect(overrideScope(NO_OVERRIDES, 'poischiche', 'aldi')).toBeUndefined();
   });
 
+  it('corrige un prix de l’épicerie africaine une seule fois, quelle que soit l’enseigne de la liste', () => {
+    const o = withLinePrice(NO_OVERRIDES, 'gari', 'afrique', 2.5, 1, 'kept');
+    expect(packPrice(prices(o), 'gari', 'aldi')).toBe(2.5);
+    expect(packPrice(prices(o), 'gari', 'auchan')).toBe(2.5);
+    expect(keptPrices(o)).toEqual([{ store: 'afrique', id: 'gari', price: 2.5 }]);
+  });
+
   it('enregistre le prix de la ligne par conditionnement, pour un seul magasin', () => {
     // 1,30 € vus en rayon pour 2 boîtes de pois chiches → 0,65 € la boîte.
     const o = withLinePrice(NO_OVERRIDES, 'poischiche', 'aldi', 1.3, 2, 'kept');

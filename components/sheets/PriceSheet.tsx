@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../ThemeProvider';
-import { AISLES, IngredientId, STORES } from '../../data/model';
+import { AISLES, IngredientId, SHOPS } from '../../data/model';
 import { useCatalog } from '../../features/catalog/CatalogProvider';
 import { euro, parseNumber } from '../../features/format';
 import { usePlanning } from '../../features/planning/planningStore';
@@ -93,7 +93,7 @@ export function PriceSheet({ ingredientId, onClose, onApplied }: Props) {
       visible={!!ingredientId}
       onClose={onClose}
       onDismissed={dismissed}
-      eyebrow={item ? `${STORES[store]} · ${AISLES[item.aisle]}` : undefined}
+      eyebrow={item ? `${SHOPS[item.shop]} · ${AISLES[item.aisle]}` : undefined}
       title={item ? `${item.name} ${item.qty}` : 'Modifier un prix'}
     >
       {item ? (
@@ -125,7 +125,7 @@ export function PriceSheet({ ingredientId, onClose, onApplied }: Props) {
               <Text style={[type.bodyMedium, styles.flex, { color: fg }]}>{notice}</Text>
             </View>
           ) : null}
-          <SwitchRow label="Garder ce prix pour les prochaines listes" support={`Uniquement pour ${STORES[store]}.`} value={keep} onChange={setKeep} />
+          <SwitchRow label="Garder ce prix pour les prochaines listes" support={`Uniquement pour ${SHOPS[item?.shop ?? store]}.`} value={keep} onChange={setKeep} />
           <View style={[styles.actions, { gap: spacing[2], paddingTop: spacing[2] }]}>
             {item.edited ? (
               <Button

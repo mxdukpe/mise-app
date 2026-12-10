@@ -21,6 +21,7 @@ const FILTERS: { id: string; label: string }[] = [
   { id: 'rapide', label: 'Rapide' },
   { id: 'pas cher', label: 'Pas cher' },
   { id: 'batch', label: 'Batch' },
+  { id: 'béninois', label: 'Béninois' },
   { id: 'mine', label: 'Mes recettes' },
 ];
 

@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../ThemeProvider';
-import { STORES, StoreId } from '../data/model';
+import { SHOPS, STORES, StoreId } from '../data/model';
 import { resetLocalData } from '../db/reset';
 import { push } from '../features/sync/sync';
 import { askNotifications, notificationsAllowed, sendTestReminder } from '../features/notifications/notifications';
@@ -324,13 +324,13 @@ export default function ReglagesScreen() {
                 <View
                   key={`${store}:${id}`}
                   accessible
-                  accessibilityLabel={`${ingredients[id]?.name ?? id}, ${STORES[store]}, ${euro(price)}`}
+                  accessibilityLabel={`${ingredients[id]?.name ?? id}, ${SHOPS[store]}, ${euro(price)}`}
                   style={[styles.priceRow, { gap: spacing[3], paddingHorizontal: spacing[4], paddingVertical: spacing[2], backgroundColor: colors.surfaceContainerLowest }]}
                 >
                   <View style={styles.flex}>
                     <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, { color: colors.onSurface }]}>{ingredients[id]?.name ?? id}</Text>
                     <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
-                      {STORES[store]}
+                      {SHOPS[store]}
                       {ingredients[id] ? ` · ${listQty(ingredients[id], 1)}` : ''}
                     </Text>
                   </View>

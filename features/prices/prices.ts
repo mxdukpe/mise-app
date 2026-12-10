@@ -1,6 +1,7 @@
-import { Ingredient, IngredientId, StoreId } from '../../data/model';
+import { Ingredient, IngredientId, Shop, StoreId, shopFor } from '../../data/model';
 
-// Prix corrigés en magasin, par conditionnement, sous la clé « magasin:ingrédient ».
+// Prix corrigés en magasin, par conditionnement, sous la clé « magasin:ingrédient » (le magasin où l'ingrédient
+// s'achète : l'épicerie africaine pour la farine de télibo, quelle que soit l'enseigne de la liste).
 // `kept` : « Garder ce prix pour les prochaines listes ». `list` : valable pour la liste de la semaine seulement.
 // Les prix de base restent ceux des ingrédients ; retirer une correction ramène au prix d'origine.
 export type PriceOverrides = { kept: Record<string, number>; list: Record<string, number> };
@@ -11,16 +12,18 @@ export type Prices = { ingredients: Record<IngredientId, Ingredient>; overrides:
 
 export const NO_OVERRIDES: PriceOverrides = { kept: {}, list: {} };
 
-export const priceKey = (store: StoreId, id: IngredientId) => `${store}:${id}`;
+export const priceKey = (shop: Shop, id: IngredientId) => `${shop}:${id}`;
 
 // Ordre de priorité du prototype : prix pour cette liste, puis prix gardé, puis prix de base.
+// Un ingrédient sans prix nulle part compte pour 0 € plutôt que de casser le total.
 export function packPrice({ ingredients, overrides }: Prices, id: IngredientId, store: StoreId) {
-  const k = priceKey(store, id);
-  return overrides.list[k] ?? overrides.kept[k] ?? ingredients[id].price[store];
+  const shop = shopFor(ingredients[id], store);
+  const k = priceKey(shop, id);
+  return overrides.list[k] ?? overrides.kept[k] ?? ingredients[id].price[shop] ?? 0;
 }
 
-export function overrideScope(overrides: PriceOverrides, id: IngredientId, store: StoreId): PriceScope | undefined {
-  const k = priceKey(store, id);
+export function overrideScope(overrides: PriceOverrides, id: IngredientId, shop: Shop): PriceScope | undefined {
+  const k = priceKey(shop, id);
   if (k in overrides.list) return 'list';
   if (k in overrides.kept) return 'kept';
   return undefined;
@@ -30,14 +33,14 @@ export function overrideScope(overrides: PriceOverrides, id: IngredientId, store
 // Pas d'arrondi au centime ici, contrairement au prototype : 1,99 € pour 2 pièces donnerait 1,00 € la pièce,
 // et la ligne afficherait 2,00 € au lieu du prix vu en rayon. L'arrondi se fait à l'affichage.
 // Une nouvelle correction remplace l'ancienne, quelle que soit sa portée.
-export function withLinePrice(overrides: PriceOverrides, id: IngredientId, store: StoreId, linePrice: number, packs: number, scope: PriceScope) {
-  const next = withoutOverride(overrides, id, store);
-  next[scope] = { ...next[scope], [priceKey(store, id)]: linePrice / packs };
+export function withLinePrice(overrides: PriceOverrides, id: IngredientId, shop: Shop, linePrice: number, packs: number, scope: PriceScope) {
+  const next = withoutOverride(overrides, id, shop);
+  next[scope] = { ...next[scope], [priceKey(shop, id)]: linePrice / packs };
   return next;
 }
 
-export function withoutOverride(overrides: PriceOverrides, id: IngredientId, store: StoreId): PriceOverrides {
-  const k = priceKey(store, id);
+export function withoutOverride(overrides: PriceOverrides, id: IngredientId, shop: Shop): PriceOverrides {
+  const k = priceKey(shop, id);
   const kept = { ...overrides.kept };
   const list = { ...overrides.list };
   delete kept[k];
@@ -48,6 +51,6 @@ export function withoutOverride(overrides: PriceOverrides, id: IngredientId, sto
 // « Prix que j'ai corrigés » des réglages : les prix gardés, magasin et ingrédient séparés.
 export const keptPrices = (overrides: PriceOverrides) =>
   Object.entries(overrides.kept).map(([k, price]) => {
-    const [store, id] = k.split(':') as [StoreId, IngredientId];
+    const [store, id] = k.split(':') as [Shop, IngredientId];
     return { store, id, price };
   });

@@ -7,12 +7,12 @@ const prices = { ingredients: INGREDIENTS, overrides: NO_OVERRIDES };
 const recipe = (id: string) => RECIPES.find((r) => r.id === id)!;
 
 describe('coût des recettes', () => {
-  it('calcule le curry de pois chiches chez Aldi comme le prototype', () => {
+  it('calcule le curry de pois chiches chez Aldi', () => {
     const curry = recipe('curry');
-    // 800/400 × 0,59 + 400/400 × 1,29 + 300/1000 × 1,99 + 200/400 × 1,79 + 1/1 × 0,30 + 30/190 × 2,49
-    expect(recipeCost(curry, prices, 'aldi')).toBeCloseTo(4.655, 3);
-    expect(recipeCost(curry, prices, 'aldi').toFixed(2)).toBe('4.66');
-    expect(portionCost(curry, prices, 'aldi').toFixed(2)).toBe('1.16');
+    // Pois chiches 800/400 × 0,59 + coco 1 × 1,29 + tomates 1 × 0,65 + épinards 200/400 × 1,79 + oignon 0,30
+    // + ail 2/10 × 0,59 + pâte de curry 30/190 × 2,49 + huile 15/1000 × 1,79 + riz 300/1000 × 1,99
+    expect(recipeCost(curry, prices, 'aldi')).toBeCloseTo(5.45, 3);
+    expect(portionCost(curry, prices, 'aldi').toFixed(2)).toBe('1.36');
   });
 
   it('divise par le nombre de portions de la recette', () => {
@@ -27,10 +27,17 @@ describe('coût des recettes', () => {
 
   it('suit un prix corrigé', () => {
     const corrected = { ingredients: INGREDIENTS, overrides: { kept: { 'aldi:poischiche': 0.65 }, list: {} } };
-    expect(recipeCost(recipe('curry'), corrected, 'aldi')).toBeCloseTo(4.655 + 2 * 0.06, 3);
+    expect(recipeCost(recipe('curry'), corrected, 'aldi')).toBeCloseTo(5.45 + 2 * 0.06, 3);
   });
 
-  it('a un prix Aldi et Auchan pour chaque ingrédient des recettes et des idées de Découvrir', () => {
+  it('prend le prix de l’épicerie africaine pour ce que le magasin ne vend pas', () => {
+    // Atassi chez Aldi : niébé, huile rouge et piment viennent de l'épicerie, le riz d'Aldi.
+    const atassi = recipe('atassi');
+    const expected = (300 / 1000) * 3.5 + (300 / 1000) * 1.99 + 0.65 + 0.3 + (40 / 500) * 3.5 + (1 / 10) * 1.5 + (1 / 12) * 0.79;
+    expect(recipeCost(atassi, prices, 'aldi')).toBeCloseTo(expected, 6);
+  });
+
+  it('a un prix pour chaque ingrédient des recettes et des idées de Découvrir', () => {
     for (const r of [...RECIPES, ...DISCOVER_RECIPES]) {
       expect(Number.isFinite(recipeCost(r, prices, 'aldi'))).toBe(true);
       expect(Number.isFinite(recipeCost(r, prices, 'auchan'))).toBe(true);

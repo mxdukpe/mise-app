@@ -33,7 +33,7 @@ const prices = (overrides: PriceOverrides = NO_OVERRIDES) => ({ ingredients: ING
 const cost = (plan: WeekPlan, store: StoreId) => weekCost(plan, find, (r) => portionCost(r, prices(), store));
 const sample = (slots: Slot[] = ['midi', 'soir']) => sampleWeek(SAMPLE_WEEK, slots);
 
-// Valeurs de référence calculées avec le code du prototype (semaine d'exemple, 11 repas).
+// Valeurs de référence de la semaine d'exemple (11 repas), recalculées avec les vraies recettes de la phase 2.
 describe('semaine d’exemple', () => {
   it('reprend les 11 repas du prototype, limités aux créneaux choisis', () => {
     expect(plannedMeals(sample())).toHaveLength(11);
@@ -41,9 +41,9 @@ describe('semaine d’exemple', () => {
     expect(preparedCount(sample())).toBe(1);
   });
 
-  it('coûte une portion par créneau, comme le prototype', () => {
-    expect(cost(sample(), 'aldi').toFixed(2)).toBe('12.12');
-    expect(cost(sample(), 'auchan').toFixed(2)).toBe('13.35');
+  it('coûte une portion par créneau', () => {
+    expect(cost(sample(), 'aldi').toFixed(2)).toBe('13.78');
+    expect(cost(sample(), 'auchan').toFixed(2)).toBe('15.23');
     expect(cost(emptyWeek(), 'aldi')).toBe(0);
   });
 });
@@ -110,18 +110,18 @@ describe('séries', () => {
 describe('liste de courses', () => {
   const week = sample();
 
-  it('donne le même total que le prototype chez Aldi et chez Auchan', () => {
+  it('donne le total chez Aldi et chez Auchan', () => {
     const aldi = shoppingList(week, find, prices(), 'aldi');
-    expect(aldi.items).toHaveLength(22);
-    expect(aldi.total.toFixed(2)).toBe('28.50');
-    expect(shoppingList(week, find, prices(), 'auchan').total.toFixed(2)).toBe('31.39');
+    expect(aldi.items).toHaveLength(28);
+    expect(aldi.total.toFixed(2)).toBe('36.20');
+    expect(shoppingList(week, find, prices(), 'auchan').total.toFixed(2)).toBe('40.09');
   });
 
   it('compare les magasins', () => {
     const totals = compareStores(week, find, prices(), ['aldi', 'auchan']).map((t) => [t.store, t.total.toFixed(2)]);
     expect(totals).toEqual([
-      ['aldi', '28.50'],
-      ['auchan', '31.39'],
+      ['aldi', '36.20'],
+      ['auchan', '40.09'],
     ]);
   });
 
@@ -147,15 +147,30 @@ describe('liste de courses', () => {
     const oeuf = list.items.find((i) => i.ingredientId === 'oeuf')!;
     expect(oeuf.price).toBeCloseTo(2.19, 10);
     expect(oeuf.edited).toBe('kept');
-    expect(list.total.toFixed(2)).toBe('28.80');
+    expect(list.total.toFixed(2)).toBe('36.50');
     const once = withLinePrice(NO_OVERRIDES, 'oeuf', 'aldi', 2.19, 1, 'list');
     expect(shoppingList(week, find, prices(once), 'aldi').items.find((i) => i.ingredientId === 'oeuf')!.edited).toBe('list');
   });
 
   it('compte les articles qui restent à mettre dans le panier', () => {
     const list = shoppingList(week, find, prices(), 'aldi');
-    expect(remainingCount(list, {})).toBe(22);
-    expect(remainingCount(list, { oeuf: true, riz: true, sel: true })).toBe(20);
+    expect(remainingCount(list, {})).toBe(28);
+    expect(remainingCount(list, { oeuf: true, riz: true, sel: true })).toBe(26);
+  });
+
+  it('met à part ce qui s’achète à l’épicerie africaine, en dernier', () => {
+    const plan = assignMeal(assignMeal(emptyWeek(), 0, 'midi', 'atassi'), 0, 'soir', 'aloko');
+    const aldi = shoppingList(plan, find, prices(), 'aldi');
+    const afrique = aldi.groups[aldi.groups.length - 1];
+    expect(afrique.aisle).toBe('afrique');
+    expect(afrique.label).toBe('Épicerie africaine');
+    // Le plantain n'est pas chez Aldi : épicerie. Chez Auchan, il reste dans le rayon du magasin.
+    expect(afrique.items.map((i) => i.ingredientId).sort()).toEqual(['huilerouge', 'niebe', 'piment', 'plantain']);
+    expect(aldi.items.find((i) => i.ingredientId === 'riz')!.shop).toBe('aldi');
+    const auchan = shoppingList(plan, find, prices(), 'auchan');
+    expect(auchan.items.find((i) => i.ingredientId === 'plantain')!.shop).toBe('auchan');
+    // Les prix de l'épicerie comptent dans le total des deux magasins.
+    expect(aldi.total).toBeGreaterThan(aldi.groups.slice(0, -1).flatMap((g) => g.items).reduce((t, i) => t + i.price, 0));
   });
 
   it('est vide quand la semaine est vide', () => {

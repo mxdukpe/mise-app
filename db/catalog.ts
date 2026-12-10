@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { Ingredient, IngredientId, Recipe, StoreId } from '../data/model';
+import { Ingredient, IngredientId, Recipe, Shop } from '../data/model';
 import { PriceOverrides, PriceScope, priceKey } from '../features/prices/prices';
 
 // Ingrédients, recettes et prix corrigés.
@@ -24,7 +24,7 @@ export async function insertIngredient(db: SQLiteDatabase, id: IngredientId, i: 
 
 export async function loadIngredients(db: SQLiteDatabase): Promise<Record<IngredientId, Ingredient>> {
   const rows = await db.getAllAsync<IngredientRow>('SELECT * FROM ingredient');
-  const prices = await db.getAllAsync<{ ingredient_id: string; store: StoreId; pack_price: number }>('SELECT * FROM ingredient_price');
+  const prices = await db.getAllAsync<{ ingredient_id: string; store: Shop; pack_price: number }>('SELECT * FROM ingredient_price');
   const out: Record<IngredientId, Ingredient> = {};
   for (const r of rows) {
     out[r.id] = {
@@ -34,7 +34,7 @@ export async function loadIngredients(db: SQLiteDatabase): Promise<Record<Ingred
       unit: r.unit,
       pack: r.pack,
       ...(r.show ? { show: r.show } : {}),
-      price: { aldi: 0, auchan: 0 },
+      price: {},
     };
   }
   for (const p of prices) if (out[p.ingredient_id]) out[p.ingredient_id].price[p.store] = p.pack_price;
@@ -88,7 +88,7 @@ export async function saveRecipe(db: SQLiteDatabase, r: Recipe) {
 
 // Prix gardés, et prix « pour cette liste » de la semaine en cours seulement.
 export async function loadOverrides(db: SQLiteDatabase, weekStart: string): Promise<PriceOverrides> {
-  const rows = await db.getAllAsync<{ store: StoreId; ingredient_id: string; pack_price: number; scope: 'keep' | 'list'; week_start: string | null }>(
+  const rows = await db.getAllAsync<{ store: Shop; ingredient_id: string; pack_price: number; scope: 'keep' | 'list'; week_start: string | null }>(
     'SELECT * FROM price_override',
   );
   const overrides: PriceOverrides = { kept: {}, list: {} };

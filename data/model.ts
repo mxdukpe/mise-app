@@ -2,6 +2,9 @@
 // les données de démonstration de premier lancement sont dans data/demo.ts.
 
 export type StoreId = 'aldi' | 'auchan';
+// Où un ingrédient s'achète : une enseigne de la liste, ou l'épicerie africaine pour ce qu'Aldi et Auchan ne vendent
+// pas (farine de télibo, gari, gombo…). L'épicerie n'est pas une enseigne qu'on choisit pour sa liste.
+export type Shop = StoreId | 'afrique';
 export type Unit = 'g' | 'ml' | 'pc';
 export type Aisle = 'fruits' | 'epicerie' | 'frais' | 'boulangerie';
 export type Slot = 'midi' | 'soir';
@@ -15,7 +18,7 @@ export type Ingredient = {
   unit: Unit;
   pack: number; // taille du conditionnement, dans l'unité de base
   show?: 'boite' | 'cas'; // affichage en boîtes ou en cuillères à soupe dans une recette
-  price: Record<StoreId, number>; // prix de base d'un conditionnement
+  price: Partial<Record<Shop, number>>; // prix de base d'un conditionnement, là où il se vend
 };
 
 export type RecipeIngredient = { id: IngredientId; qty: number };
@@ -70,6 +73,12 @@ export type WeekSummary = {
 
 // Enseignes dont Mise connaît les prix et l'ordre des rayons.
 export const STORES: Record<StoreId, string> = { aldi: 'Aldi', auchan: 'Auchan' };
+export const SHOPS: Record<Shop, string> = { ...STORES, afrique: 'Épicerie africaine' };
+
+// Où acheter un ingrédient quand la liste est faite pour `store` : dans ce magasin s'il le vend (ou si personne
+// d'autre ne le vend), sinon à l'épicerie africaine.
+export const shopFor = (ingredient: Ingredient, store: StoreId): Shop =>
+  ingredient.price[store] != null || ingredient.price.afrique == null ? store : 'afrique';
 
 export const AISLES: Record<Aisle, string> = {
   fruits: 'Fruits et légumes',
