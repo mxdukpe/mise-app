@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useMemo } from 'react';
-import { useColorScheme } from 'react-native';
+import React, { createContext, useContext, useEffect, useMemo } from 'react';
+import { Platform, useColorScheme } from 'react-native';
 import { palettes, Palette, spacing, shape, size, springs, type, elevation, fonts } from './theme';
 import type { ThemeMode } from './features/settings/settings';
 
@@ -49,7 +49,24 @@ export function ThemeProvider({
     [isDark, mode, onModeChange],
   );
 
+  useBrowserChrome(value.colors.surface);
+
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+// Version web : la barre d'état de l'iPhone et les barres de Safari prennent la couleur de theme-color et du fond de
+// la page. Sans ça, Safari garde la couleur claire du manifeste au-dessus d'une app en thème sombre (bande pâle et floue).
+function useBrowserChrome(surface: string) {
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove());
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = surface;
+    document.head.appendChild(meta);
+    document.documentElement.style.backgroundColor = surface;
+    document.body.style.backgroundColor = surface;
+  }, [surface]);
 }
 
 export function useTheme() {

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AccessibilityInfo, Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import * as Location from 'expo-location';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from '../../../ThemeProvider';
 import { NearStore, StoreId } from '../../../data/model';
@@ -13,6 +12,8 @@ import { useOffline } from '../../../features/sync/SyncProvider';
 import { OfflineBanner } from '../../../components/ui/OfflineBanner';
 import { setForcedState, useForcedState } from '../../../features/dev/forcedState';
 import { storesService } from '../../../services/stores';
+import { geocodeCity } from '../../../services/geocode';
+import { currentPosition, positionPermission } from '../../../services/position';
 import { Button } from '../../../components/ui/Button';
 import { Chip } from '../../../components/ui/Chip';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -70,31 +71,30 @@ export default function MagasinsScreen() {
   }, []);
 
   const locate = useCallback(async () => {
-    const permission = await Location.requestForegroundPermissionsAsync();
-    if (!permission.granted) {
+    setStatus('loading');
+    const result = await currentPosition();
+    if (result.ok) {
+      setDenied(false);
+      await find(result.point, null);
+      return;
+    }
+    if (result.reason === 'denied') {
       setDenied(true);
       setStatus('city');
       return;
     }
-    setDenied(false);
-    setStatus('loading');
-    try {
-      const { coords } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      await find({ latitude: coords.latitude, longitude: coords.longitude }, null);
-    } catch (e) {
-      if (__DEV__) console.warn('[Magasins] position :', e);
-      setFailure({ kind: 'position', detail: e instanceof Error ? e.message : String(e) });
-      setStatus('error');
-    }
+    if (__DEV__) console.warn('[Magasins] position :', result.detail);
+    setFailure({ kind: 'position', detail: result.detail });
+    setStatus('error');
   }, [find]);
 
   // À l'ouverture : position déjà autorisée → recherche directe ; jamais demandée → explication ; refusée → ville.
   useEffect(() => {
     if (lastSearch) return;
-    Location.getForegroundPermissionsAsync()
+    positionPermission()
       .then((p) => {
-        if (p.granted) locate();
-        else if (p.canAskAgain) setStatus('ask');
+        if (p === 'granted') locate();
+        else if (p === 'ask') setStatus('ask');
         else {
           setDenied(true);
           setStatus('city');
@@ -112,13 +112,13 @@ export default function MagasinsScreen() {
     setCityError(null);
     setStatus('loading');
     try {
-      const [place] = await Location.geocodeAsync(value);
+      const place = await geocodeCity(value);
       if (!place) {
         setStatus('city');
         setCityError('Ville introuvable. Vérifie l’orthographe ou essaie un code postal.');
         return;
       }
-      await find({ latitude: place.latitude, longitude: place.longitude }, value);
+      await find(place, value);
     } catch (e) {
       if (__DEV__) console.warn('[Magasins] recherche de la ville :', e);
       setStatus('city');
