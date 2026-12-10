@@ -11,10 +11,15 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
 import { useTheme } from '../../ThemeProvider';
-import { IngredientId, Recipe, RecipeIngredient } from '../../data/model';
+import { Ingredient, IngredientId, Recipe, RecipeIngredient } from '../../data/model';
+import { recipeImage } from '../../data/recipeImages';
 import { recipeQty } from '../../features/format';
 import { useCatalog } from '../../features/catalog/CatalogProvider';
+import { toDraft } from '../../features/recipes/importParse';
+import { useOffline } from '../../features/sync/SyncProvider';
+import { ImportError, importRecipe } from '../../services/importRecipe';
 import { Button } from '../../components/ui/Button';
 import { Chip } from '../../components/ui/Chip';
 import { IconButton } from '../../components/ui/IconButton';
@@ -33,11 +38,23 @@ export default function NouvelleRecetteScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reduced = useReduceMotion();
-  const { saveRecipe, ingredients: INGREDIENTS } = useCatalog();
+  const { saveRecipe, addIngredients, ingredients: CATALOG } = useCatalog();
+  const offline = useOffline();
+  // Nouveaux ingrédients d'une recette importée (sans prix) : ajoutés au catalogue à l'enregistrement seulement.
+  const [drafts, setDrafts] = useState<Record<IngredientId, Ingredient>>({});
+  const INGREDIENTS = { ...CATALOG, ...drafts };
   // Ingrédients connus de Mise, par ordre alphabétique du nom affiché en recette.
-  const ALL_INGREDIENTS = Object.keys(INGREDIENTS).sort((a, b) =>
+  const ALL_INGREDIENTS = Object.keys(CATALOG).sort((a, b) =>
     (INGREDIENTS[a].recipeName ?? INGREDIENTS[a].name).localeCompare(INGREDIENTS[b].recipeName ?? INGREDIENTS[b].name, 'fr'),
   );
+
+  // Importer depuis un lien (Marmiton, Cuisine AZ…) : remplit le formulaire, qu'on vérifie avant d'enregistrer.
+  const [url, setUrl] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importNote, setImportNote] = useState<string | null>(null);
+  const [image, setImage] = useState<string | undefined>(undefined);
+  const [sourceUrl, setSourceUrl] = useState<string | undefined>(undefined);
 
   // Formulaire vide, comme le brouillon du prototype.
   const [name, setName] = useState('');
@@ -83,6 +100,32 @@ export default function NouvelleRecetteScreen() {
     }
   };
 
+  const handleImport = async () => {
+    setImporting(true);
+    setImportError(null);
+    setImportNote(null);
+    try {
+      const draft = toDraft(await importRecipe(url.trim()), CATALOG);
+      setName(draft.name);
+      setTime(draft.time ? String(draft.time) : '');
+      setPortions(draft.servings ? String(draft.servings) : '');
+      setIngredients(draft.ingredients);
+      setSteps(draft.steps);
+      setDrafts(draft.drafts);
+      setImage(draft.image);
+      setSourceUrl(draft.sourceUrl);
+      const fresh = Object.keys(draft.drafts).length;
+      const notes = ['Recette importée : vérifie les quantités avant d’enregistrer.'];
+      if (fresh) notes.push(`${fresh} ${fresh > 1 ? 'nouveaux ingrédients' : 'nouvel ingrédient'} sans prix : tu l’indiqueras en magasin, dans Courses.`);
+      if (draft.skipped.length) notes.push(`Pas dans la liste de courses : ${draft.skipped.join(', ')}.`);
+      setImportNote(notes.join(' '));
+    } catch (e) {
+      setImportError(e instanceof ImportError ? e.message : 'Import impossible. Réessaie.');
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const handleSave = () => {
     const minutes = parseInt(time, 10);
     const servings = parseInt(portions, 10);
@@ -91,7 +134,7 @@ export default function NouvelleRecetteScreen() {
       return;
     }
     const newRecipe: Recipe = {
-      id: `perso-${Date.now()}`,
+      id: `${sourceUrl ? 'lien' : 'perso'}-${Date.now()}`,
       name: name.trim(),
       time: minutes,
       servings,
@@ -100,9 +143,16 @@ export default function NouvelleRecetteScreen() {
       tags: selectedTags,
       ingredients,
       steps,
-      source: 'perso',
+      source: sourceUrl ? 'lien' : 'perso',
+      ...(image ? { image } : {}),
+      ...(sourceUrl ? { sourceUrl } : {}),
     };
-    saveRecipe(newRecipe).then(() => router.replace(`/recipe/${newRecipe.id}`));
+    // Les nouveaux ingrédients encore utilisés rejoignent le catalogue avant la recette (clé étrangère).
+    const used = Object.fromEntries(Object.entries(drafts).filter(([id]) => ingredients.some((i) => i.id === id)));
+    addIngredients(used)
+      .then(() => saveRecipe(newRecipe))
+      .then(() => router.replace(`/recipe/${newRecipe.id}`))
+      .catch(() => Alert.alert('Enregistrement impossible', 'Réessaie dans un instant.'));
   };
 
   return (
@@ -113,6 +163,67 @@ export default function NouvelleRecetteScreen() {
       />
 
       <ScrollView contentContainerStyle={[styles.scroll, { padding: spacing[4], gap: spacing[5] }]}>
+        {/* Importer depuis un lien */}
+        <View style={{ gap: spacing[3], padding: spacing[4], borderRadius: shape.lgPlus, backgroundColor: colors.surfaceContainerLow }}>
+          <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>Importer depuis un lien</Text>
+          <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+            Colle le lien d’une recette (Marmiton, Cuisine AZ, 750g…) : Mise remplit le formulaire, tu vérifies.
+          </Text>
+          <TextInput
+            value={url}
+            onChangeText={setUrl}
+            placeholder="https://www.marmiton.org/recettes/…"
+            accessibilityLabel="Lien de la recette"
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            returnKeyType="go"
+            onSubmitEditing={() => url.trim() && !importing && handleImport()}
+            placeholderTextColor={colors.onSurfaceVariant}
+            style={[
+              styles.input,
+              type.bodyLarge,
+              {
+                borderRadius: shape.md,
+                borderColor: colors.outline,
+                backgroundColor: colors.surfaceContainerLowest,
+                color: colors.onSurface,
+                paddingHorizontal: spacing[3],
+                height: FIELD_HEIGHT,
+              },
+            ]}
+          />
+          {offline ? (
+            <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Hors ligne : l’import a besoin d’internet. Tu peux écrire ta recette.</Text>
+          ) : null}
+          {importError ? (
+            <Text accessibilityLiveRegion="polite" style={[type.bodyMedium, { color: colors.error }]}>{importError}</Text>
+          ) : null}
+          {importNote ? (
+            <Text accessibilityLiveRegion="polite" style={[type.bodyMedium, { color: colors.onSurface }]}>{importNote}</Text>
+          ) : null}
+          <Button
+            label={importing ? 'Import en cours…' : 'Importer la recette'}
+            variant="tonal"
+            icon="download"
+            disabled={importing || offline || !url.trim()}
+            onPress={handleImport}
+          />
+        </View>
+
+        <Text style={[type.labelLarge, { color: colors.onSurfaceVariant, textAlign: 'center' }]}>
+          {sourceUrl ? 'Vérifie et complète' : 'Ou écris ta recette'}
+        </Text>
+
+        {image && recipeImage(image) ? (
+          <Image
+            source={recipeImage(image)!}
+            contentFit="cover"
+            accessibilityLabel="Photo de la recette importée"
+            style={{ height: 180, borderRadius: shape.lg }}
+          />
+        ) : null}
+
         {/* Name input */}
         <View style={{ gap: spacing[1] }}>
           <Text style={[type.labelMedium, { color: colors.onSurfaceVariant }]}>Nom de la recette</Text>
@@ -213,7 +324,9 @@ export default function NouvelleRecetteScreen() {
           <View style={[styles.listGroup, { borderRadius: shape.lg, gap: HAIRLINE }]}>
             {ingredients.map((item, index) => {
               const ing = INGREDIENTS[item.id];
+              if (!ing) return null;
               const ingName = ing.recipeName ?? ing.name;
+              const isNew = !!drafts[item.id];
               return (
                 <View
                   key={index}
@@ -228,6 +341,7 @@ export default function NouvelleRecetteScreen() {
                 >
                   <Text style={[type.bodyMedium, { color: colors.onSurface, flex: 1 }]}>
                     {ingName}
+                    {isNew ? <Text style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>{'  '}nouveau</Text> : null}
                   </Text>
                   <Text style={[type.bodySmall, { color: colors.onSurfaceVariant, marginRight: spacing[2] }]}>
                     {recipeQty(INGREDIENTS[item.id], item.qty)}

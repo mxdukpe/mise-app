@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTheme } from '../../ThemeProvider';
 import { STORES } from '../../data/model';
+import { recipeImage } from '../../data/recipeImages';
 import { euro, euroSpoken, recipeQty } from '../../features/format';
 import { useCatalog } from '../../features/catalog/CatalogProvider';
 import { Button } from '../../components/ui/Button';
@@ -98,6 +100,8 @@ export default function RecipeDetailScreen() {
   const perPortion = portionCost(recipe);
   const storeName = STORES[store];
   const imported = inLibrary(recipe.id);
+  const photo = recipeImage(recipe.image);
+  const sourceHost = recipe.sourceUrl ? new URL(recipe.sourceUrl).hostname.replace(/^www\./, '') : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface }}>
@@ -114,11 +118,22 @@ export default function RecipeDetailScreen() {
             },
           ]}
         >
-          <View style={[styles.decor, { top: insets.top + spacing[5] }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <View style={styles.flower}>
-              <ExpressiveShape name="flower" size={FLOWER} tone="strong" spin={40} />
+          {photo ? (
+            // Photo de la recette à la place de la fleur, gardée sur le téléphone après le premier affichage.
+            <Image
+              source={photo}
+              cachePolicy="disk"
+              contentFit="cover"
+              accessibilityIgnoresInvertColors
+              style={[styles.photo, { top: insets.top + spacing[5], borderRadius: shape.xl }]}
+            />
+          ) : (
+            <View style={[styles.decor, { top: insets.top + spacing[5] }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <View style={styles.flower}>
+                <ExpressiveShape name="flower" size={FLOWER} tone="strong" spin={40} />
+              </View>
             </View>
-          </View>
+          )}
           <View style={styles.cookie} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <ExpressiveShape name="cookie" size={COOKIE} color={colors.warningContainer} />
           </View>
@@ -177,6 +192,18 @@ export default function RecipeDetailScreen() {
               <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, styles.stepText, { color: colors.onSurface }]}>{s}</Text>
             </View>
           ))}
+          {recipe.sourceUrl && sourceHost ? (
+            <Pressable
+              accessibilityRole="link"
+              accessibilityLabel={`Recette d’origine sur ${sourceHost}`}
+              onPress={() => Linking.openURL(recipe.sourceUrl!).catch(() => {})}
+              style={{ paddingVertical: spacing[2] }}
+            >
+              <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.primary, textDecorationLine: 'underline' }]}>
+                Recette d’origine : {sourceHost}
+              </Text>
+            </Pressable>
+          ) : null}
         </Animated.View>
       </ScrollView>
 
@@ -235,6 +262,7 @@ const styles = StyleSheet.create({
   stateWrap: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   hero: { overflow: 'hidden', justifyContent: 'flex-end' },
   decor: { position: 'absolute', right: -56 },
+  photo: { position: 'absolute', right: 16, width: 128, height: 128 },
   flower: { width: FLOWER, height: FLOWER },
   cookie: { position: 'absolute', left: 170, bottom: -34 },
   heroBar: { position: 'absolute', flexDirection: 'row', justifyContent: 'space-between' },

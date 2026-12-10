@@ -39,7 +39,7 @@ export default function RecipesScreen() {
 
   // Le carnet vient de SQLite : chargement, erreur, vide (aucune recette) ou liste, suivie en direct.
   const state = applyForced(status === 'ready' ? (library.length ? 'success' : 'empty') : status, useForcedState());
-  const isMine = (r: Recipe) => r.source === 'perso';
+  const isMine = (r: Recipe) => r.source === 'perso' || r.source === 'lien';
 
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();

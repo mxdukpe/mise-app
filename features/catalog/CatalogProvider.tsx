@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Ingredient, IngredientId, Recipe, StoreId, shopFor } from '../../data/model';
-import { loadIngredients, loadOverrides, loadRecipes, saveOverrides, saveRecipe } from '../../db/catalog';
+import { insertIngredient, loadIngredients, loadOverrides, loadRecipes, saveOverrides, saveRecipe } from '../../db/catalog';
 import { useSnackbar } from '../../components/ui/Snackbar';
 import { useWeekStart } from '../planning/useWeekStart';
 import { LoadStatus, useSettings } from '../settings/SettingsProvider';
@@ -17,6 +17,7 @@ type CatalogContextValue = {
   findRecipe: (id: string) => Recipe | undefined; // carnet, ou idée de Découvrir déjà affichée
   inLibrary: (id: string) => boolean;
   saveRecipe: (recipe: Recipe) => Promise<void>; // créer, modifier ou importer
+  addIngredients: (items: Record<IngredientId, Ingredient>) => Promise<void>; // nouveaux ingrédients d'une recette importée
   showIdeas: (ideas: Recipe[]) => void; // idées de Découvrir, pour pouvoir ouvrir leur fiche
   store: StoreId; // magasin de la liste, lu dans les réglages
   prices: Prices;
@@ -85,6 +86,10 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       saveRecipe: async (recipe) => {
         await saveRecipe(db, recipe);
         setRecipes((prev) => (prev.some((r) => r.id === recipe.id) ? prev.map((r) => (r.id === recipe.id ? recipe : r)) : [recipe, ...prev]));
+      },
+      addIngredients: async (items) => {
+        for (const [id, ingredient] of Object.entries(items)) await insertIngredient(db, id, ingredient);
+        setIngredients((prev) => ({ ...prev, ...items }));
       },
       showIdeas: setIdeas,
       store,
