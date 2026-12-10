@@ -109,7 +109,7 @@ function AppStack({ signedIn, onboarded }: { signedIn: boolean; onboarded: boole
           <Stack.Screen name="(tabs)" options={{ title: 'Mise' }} />
           <Stack.Screen name="recipe/[id]" options={{ title: 'Fiche recette' }} />
           <Stack.Screen name="recipe/nouvelle" options={{ title: 'Nouvelle recette' }} />
-          <Stack.Screen name="reglages" options={{ title: 'Réglages' }} />
+          <Stack.Screen name="bilan" options={{ title: 'Bilan' }} />
         </Stack.Protected>
         <Stack.Protected guard={signedIn && !onboarded}>
           <Stack.Screen name="onboarding" options={{ title: 'Bienvenue', animation: 'fade' }} />

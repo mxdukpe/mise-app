@@ -27,7 +27,7 @@ test('créer un compte, planifier un repas, le retrouver dans la liste de course
 
   // Nettoyage : supprimer le compte depuis les Réglages.
   await page.getByRole('tab', { name: 'Semaine' }).click();
-  await page.getByRole('button', { name: 'Réglages' }).click();
+  await page.getByRole('tab', { name: 'Réglages' }).click();
   await page.getByRole('button', { name: 'Supprimer mon compte' }).click();
   await page.getByTestId('confirmer-suppression').click();
   await expect(page.getByText('Crée ton compte')).toBeVisible({ timeout: 20_000 });

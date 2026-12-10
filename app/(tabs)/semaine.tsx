@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '../../ThemeProvider';
@@ -17,6 +18,7 @@ import {
   isLeftover,
   mealsOfDay,
   plannedMeals,
+  preparedCount,
   sampleWeek,
   weekKey,
   weekRange,
@@ -160,7 +162,6 @@ export default function SemaineScreen() {
         <TopAppBar
           overline={weekRange(monday)}
           title="Ta semaine"
-          actions={[{ icon: 'tune', label: 'Réglages', onPress: () => router.push('/reglages') }]}
         />
         <OfflineBanner />
         {view === 'ready' || view === 'empty' ? (
@@ -173,6 +174,31 @@ export default function SemaineScreen() {
           </View>
         ) : null}
         {body}
+        {view === 'ready' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Ta semaine en chiffres : ${preparedCount(plan)} sur ${plannedMeals(plan).length} repas préparés. Voir le bilan`}
+            onPress={() => router.push('/bilan')}
+            style={({ pressed }) => [
+              styles.between,
+              styles.centerRow,
+              {
+                borderRadius: shape.lgPlus,
+                padding: spacing[4],
+                backgroundColor: pressed ? colors.surfaceContainerHigh : colors.surfaceContainerLow,
+              },
+            ]}
+          >
+            <View style={styles.flex}>
+              <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.titleMedium, { color: colors.onSurface }]}>Ta semaine en chiffres</Text>
+              <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+                {preparedCount(plan)} repas {preparedCount(plan) > 1 ? 'préparés' : 'préparé'} sur {plannedMeals(plan).length}
+              </Text>
+            </View>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelLarge, { color: colors.primary }]}>Voir le bilan</Text>
+            <MaterialIcons name="chevron-right" size={24} color={colors.primary} />
+          </Pressable>
+        ) : null}
       </ScrollView>
       {ready ? (
         <View style={{ paddingVertical: spacing[3], paddingHorizontal: spacing[4], backgroundColor: colors.surface }}>
@@ -190,5 +216,6 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center' },
   centerY: { justifyContent: 'center' },
   between: { flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: 8 },
+  centerRow: { alignItems: 'center', flexWrap: 'nowrap' },
   dayHeader: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap' },
 });

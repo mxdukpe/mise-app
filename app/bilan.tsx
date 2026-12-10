@@ -3,20 +3,20 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { useTheme } from '../../ThemeProvider';
-import { euro } from '../../features/format';
-import { usePlanning } from '../../features/planning/planningStore';
-import { currentStreak, dayIndex, fromWeekKey, plannedMeals, preparedCount, shortDate, weekRange } from '../../features/planning/week';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { ExpressiveShape } from '../../components/ui/ExpressiveShape';
-import { useSnackbarAnchor } from '../../components/ui/Snackbar';
-import { BODY_SCALE, TITLE_SCALE, TopAppBar } from '../../components/ui/TopAppBar';
-import { WavyProgress } from '../../components/ui/WavyProgress';
-import { useReduceMotion } from '../../components/ui/motion';
-import { WeekChart } from '../../components/WeekChart';
-import { OfflineBanner } from '../../components/ui/OfflineBanner';
-import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
-import { applyForced, retry, useForcedState } from '../../features/dev/forcedState';
+import { useTheme } from '../ThemeProvider';
+import { euro } from '../features/format';
+import { usePlanning } from '../features/planning/planningStore';
+import { currentStreak, dayIndex, fromWeekKey, plannedMeals, preparedCount, shortDate, weekRange } from '../features/planning/week';
+import { EmptyState } from '../components/ui/EmptyState';
+import { ExpressiveShape } from '../components/ui/ExpressiveShape';
+import { useSnackbarAnchor } from '../components/ui/Snackbar';
+import { BODY_SCALE, TITLE_SCALE, TopAppBar } from '../components/ui/TopAppBar';
+import { WavyProgress } from '../components/ui/WavyProgress';
+import { useReduceMotion } from '../components/ui/motion';
+import { WeekChart } from '../components/WeekChart';
+import { OfflineBanner } from '../components/ui/OfflineBanner';
+import { LoadingIndicator } from '../components/ui/LoadingIndicator';
+import { applyForced, retry, useForcedState } from '../features/dev/forcedState';
 
 const SUN = 150;
 const MEAL_BLOCK = 12;
@@ -24,11 +24,11 @@ const MEAL_GAP = 4;
 
 // Bilan de la semaine en cours, calculé à partir du planning. L'historique arrivera avec SQLite (phases 1 et 4).
 export default function BilanScreen() {
-  const { colors, type, shape, spacing, elevation, springs, size } = useTheme();
+  const { colors, type, shape, spacing, elevation, springs } = useTheme();
   // En très grande taille de texte, Série et Budget passent l'un sous l'autre, en pleine largeur.
   const stacked = useWindowDimensions().fontScale >= 1.5;
-  // La snackbar s'affiche au-dessus de la barre de navigation, comme dans le prototype.
-  useSnackbarAnchor(size.navBar);
+  // Écran ouvert depuis la carte « Ta semaine en chiffres » de Semaine : pas de barre de navigation dessous.
+  useSnackbarAnchor(0);
   const router = useRouter();
   const reduced = useReduceMotion();
   const { status, reload, plan, weekCost, weeklyBudget, weekStart } = usePlanning();
@@ -52,7 +52,7 @@ export default function BilanScreen() {
   if (view !== 'ready') {
     return (
       <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
-        <TopAppBar title="Bilan" subtitle={`Semaine du ${weekRange(monday)}`} />
+        <TopAppBar title="Bilan" subtitle={`Semaine du ${weekRange(monday)}`} onBack={() => router.back()} />
         <OfflineBanner style={{ marginHorizontal: spacing[4] }} />
         <View style={styles.emptyWrap}>
           {view === 'loading' ? (
@@ -78,7 +78,7 @@ export default function BilanScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
-      <TopAppBar title="Bilan" subtitle={`Semaine du ${weekRange(monday)}`} />
+      <TopAppBar title="Bilan" subtitle={`Semaine du ${weekRange(monday)}`} onBack={() => router.back()} />
       <OfflineBanner style={{ marginHorizontal: spacing[4] }} />
 
       <ScrollView contentContainerStyle={[styles.scroll, { padding: spacing[4], gap: spacing[4], paddingBottom: spacing[8] }]}>

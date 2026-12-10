@@ -1,32 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { AccessibilityInfo, Linking, Platform, Pressable, ScrollView, Share, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useTheme } from '../ThemeProvider';
-import { SHOPS, STORES, StoreId } from '../data/model';
-import { resetLocalData } from '../db/reset';
-import { push } from '../features/sync/sync';
-import { askNotifications, notificationsAllowed, sendTestReminder } from '../features/notifications/notifications';
-import { useAuth } from '../features/auth/AuthProvider';
-import { useCatalog } from '../features/catalog/CatalogProvider';
-import { euro, listQty } from '../features/format';
-import { usePlanning } from '../features/planning/planningStore';
-import { NO_OVERRIDES, keptPrices } from '../features/prices/prices';
-import { useSettings } from '../features/settings/SettingsProvider';
-import { BUDGET, MealsChoice, PORTIONS, ThemeMode, mealsChoice, slotsOf, stepBudget, stepPortions, withStore } from '../features/settings/settings';
-import { Button } from '../components/ui/Button';
-import { ButtonGroup } from '../components/ui/ButtonGroup';
-import { Chip } from '../components/ui/Chip';
-import { IconButton } from '../components/ui/IconButton';
-import { ListGroup } from '../components/ui/ListGroup';
-import { Sheet } from '../components/ui/Sheet';
-import { useSnackbar, useSnackbarAnchor } from '../components/ui/Snackbar';
-import { SwitchRow } from '../components/ui/SwitchRow';
-import { BODY_SCALE, TopAppBar } from '../components/ui/TopAppBar';
-import { IconName } from '../components/ui/motion';
-import { DEV_TOOLS, ForcedState, setForcedState, useForcedState } from '../features/dev/forcedState';
+import { useTheme } from '../../ThemeProvider';
+import { SHOPS, STORES, StoreId } from '../../data/model';
+import { resetLocalData } from '../../db/reset';
+import { push } from '../../features/sync/sync';
+import { askNotifications, notificationsAllowed, sendTestReminder } from '../../features/notifications/notifications';
+import { useAuth } from '../../features/auth/AuthProvider';
+import { useCatalog } from '../../features/catalog/CatalogProvider';
+import { euro, listQty } from '../../features/format';
+import { usePlanning } from '../../features/planning/planningStore';
+import { NO_OVERRIDES, keptPrices } from '../../features/prices/prices';
+import { useSettings } from '../../features/settings/SettingsProvider';
+import { BUDGET, MealsChoice, PORTIONS, ThemeMode, mealsChoice, slotsOf, stepBudget, stepPortions, withStore } from '../../features/settings/settings';
+import { Button } from '../../components/ui/Button';
+import { ButtonGroup } from '../../components/ui/ButtonGroup';
+import { Chip } from '../../components/ui/Chip';
+import { IconButton } from '../../components/ui/IconButton';
+import { ListGroup } from '../../components/ui/ListGroup';
+import { Sheet } from '../../components/ui/Sheet';
+import { useSnackbar, useSnackbarAnchor } from '../../components/ui/Snackbar';
+import { SwitchRow } from '../../components/ui/SwitchRow';
+import { BODY_SCALE, TopAppBar } from '../../components/ui/TopAppBar';
+import { IconName } from '../../components/ui/motion';
+import { DEV_TOOLS, ForcedState, setForcedState, useForcedState } from '../../features/dev/forcedState';
 
 const FORCED: { value: ForcedState | null; label: string }[] = [
   { value: null, label: 'Normal' },
@@ -58,10 +57,10 @@ const ROW_MIN_HEIGHT = 56; // ligne de liste M3 à une ligne, comme SwitchRow
 // Réglages (maquette 13), ouverts depuis Semaine : planification, rappels, thème et données.
 // Chaque ligne de « Planification » ouvre une feuille ; un changement est enregistré tout de suite.
 export default function ReglagesScreen() {
-  const { colors, type, shape, spacing, mode, setMode } = useTheme();
+  const { colors, type, shape, spacing, size, mode, setMode } = useTheme();
   const forced = useForcedState();
-  useSnackbarAnchor(0);
-  const router = useRouter();
+  // Onglet : la snackbar s'affiche au-dessus de la barre de navigation.
+  useSnackbarAnchor(size.navBar);
   const { show } = useSnackbar();
   const { settings, update } = useSettings();
   const { ingredients, recipes, prices, setOverrides } = useCatalog();
@@ -163,7 +162,7 @@ export default function ReglagesScreen() {
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.surface }]}>
       <ScrollView contentContainerStyle={{ paddingHorizontal: spacing[3], paddingBottom: spacing[8], gap: spacing[5] }}>
-        <TopAppBar title="Réglages" onBack={() => router.back()} />
+        <TopAppBar title="Réglages" />
 
         <Section title="Planification">
           <ListGroup>

@@ -7,7 +7,7 @@ const TABS: NavigationItem[] = [
   { name: 'semaine', label: 'Semaine', icon: 'calendar-month' },
   { name: 'recettes', label: 'Recettes', icon: 'menu-book' },
   { name: 'courses', label: 'Courses', icon: 'shopping-basket' },
-  { name: 'bilan', label: 'Bilan', icon: 'insights' },
+  { name: 'reglages', label: 'Réglages', icon: 'settings' },
 ];
 
 // L'app s'ouvre sur Semaine, comme le prototype.
