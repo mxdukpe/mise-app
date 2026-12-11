@@ -1,5 +1,5 @@
 // Supermarchés autour d'un point, pour l'écran Magasins proches. Réservé aux comptes connectés. Dans l'ordre :
-// 1. la table osm_store (supermarchés d'Île-de-France importés une fois d'OpenStreetMap) : instantané et fiable ;
+// 1. la table osm_store (supermarchés de toute la France, DOM compris, importés d'OpenStreetMap) : instantané et fiable ;
 // 2. le cache des recherches en direct (7 jours par zone d'environ 1 km) ;
 // 3. Overpass en direct, puis Nominatim : hors de la zone importée seulement. Les serveurs publics d'OpenStreetMap
 //    bloquent souvent les serveurs cloud, d'où l'import.
