@@ -10,9 +10,9 @@ if (!existsSync(index)) throw new Error('dist/index.html introuvable : lance d�
 const head = [
   '<link rel="manifest" href="/manifest.webmanifest">',
   // Avant que l'app démarre ; ensuite, ThemeProvider aligne la couleur sur le thème choisi dans les Réglages.
-  '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#FBF6EE">',
-  '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#17130F">',
-  '<style>html,body{background:#FBF6EE}@media (prefers-color-scheme: dark){html,body{background:#17130F}}</style>',
+  '<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3EEE6">',
+  '<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#2B2520">',
+  '<style>html,body{background:#F3EEE6}@media (prefers-color-scheme: dark){html,body{background:#2B2520}}</style>',
   '<meta name="apple-mobile-web-app-capable" content="yes">',
   '<meta name="apple-mobile-web-app-title" content="Mise">',
   '<meta name="apple-mobile-web-app-status-bar-style" content="default">',
