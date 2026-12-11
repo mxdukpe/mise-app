@@ -33,7 +33,7 @@ export function PickRecipeSheet({ target, onClose, onChosen }: Props) {
   const { colors, type, spacing } = useTheme();
   const { recipes, portionCost } = useCatalog();
   const { settings } = useSettings();
-  const { assign, weekCost, weeklyBudget, weekStart } = usePlanning();
+  const { assign, weekCost, weeklyBudget, weekStart, portions } = usePlanning();
   const { show } = useSnackbar();
   const [shown, setShown] = useState<SlotTarget | null>(target);
   const [query, setQuery] = useState('');
@@ -100,6 +100,7 @@ export function PickRecipeSheet({ target, onClose, onChosen }: Props) {
               key={r.id}
               recipe={r}
               cost={portionCost(r)}
+              portions={portions}
               index={i}
               hint="Place cette recette dans le créneau"
               onPress={() => {

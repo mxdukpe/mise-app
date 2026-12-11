@@ -6,7 +6,7 @@ import { loadChecks, loadHistory, loadWeek, saveCheck, saveMeal, saveSummary, sa
 import { useSnackbar } from '../../components/ui/Snackbar';
 import { SAVE_ERROR, useCatalog } from '../catalog/CatalogProvider';
 import { LoadStatus, useSettings } from '../settings/SettingsProvider';
-import { DEFAULT_ANSWERS } from '../settings/settings';
+import { DEFAULT_ANSWERS, DEFAULT_PORTIONS } from '../settings/settings';
 import { planForMe } from '../settings/preferences';
 import { ShoppingList, remainingCount, shoppingList } from './shopping';
 import { useWeekStart } from './useWeekStart';
@@ -35,6 +35,7 @@ type PlanningContextValue = {
   plan: WeekPlan;
   slots: Slot[]; // créneaux choisis dans les réglages
   weeklyBudget: number;
+  portions: number; // portions par repas, réglées dans Réglages
   selectedDay: number;
   setSelectedDay: (day: number) => void;
   assign: (day: number, slot: Slot, recipeId: string) => void; // choisir ou remplacer
@@ -71,6 +72,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
   // Toujours dans l'ordre de la journée (petit-déj, midi, goûter, dîner).
   const slots = orderSlots(settings?.slots ?? DEFAULT_ANSWERS.slots);
   const weeklyBudget = settings?.weeklyBudget ?? DEFAULT_ANSWERS.weeklyBudget;
+  const portions = settings?.portions ?? DEFAULT_PORTIONS;
   const { status: catalogStatus, findRecipe, portionCost, prices, store } = catalog;
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
       // Le coût d'une semaine passée est recalculé avec les prix d'aujourd'hui : l'historique des prix n'est pas gardé.
       for (const past of await weeksToArchive(db, weekStart)) {
         const pastPlan = await loadWeek(db, past);
-        await saveSummary(db, summarizeWeek(past, pastPlan, weekCost(pastPlan, findRecipe, portionCost), weeklyBudget));
+        await saveSummary(db, summarizeWeek(past, pastPlan, weekCost(pastPlan, findRecipe, portionCost, portions), weeklyBudget));
       }
       const [p, c, h] = await Promise.all([loadWeek(db, weekStart), loadChecks(db, weekStart), loadHistory(db)]);
       if (!active) return;
@@ -110,7 +112,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
   );
 
   const value = useMemo<PlanningContextValue>(() => {
-    const list = shoppingList(plan, findRecipe, prices, store);
+    const list = shoppingList(plan, findRecipe, prices, store, portions);
     return {
       status: catalogStatus === 'error' ? 'error' : status,
       reload: () => {
@@ -123,6 +125,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
       plan,
       slots,
       weeklyBudget,
+      portions,
       selectedDay,
       setSelectedDay,
       assign: (day, slot, recipeId) => change(assignMeal(plan, day, slot, recipeId), day, slot),
@@ -139,7 +142,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
         saveWeek(db, weekStart, next).catch(() => show(SAVE_ERROR));
       },
       isEmpty: plannedMeals(plan).length === 0,
-      weekCost: weekCost(plan, findRecipe, portionCost),
+      weekCost: weekCost(plan, findRecipe, portionCost, portions),
       history,
       checked,
       toggleCheck: (id) => {
@@ -150,7 +153,7 @@ export function PlanningProvider({ children }: { children: React.ReactNode }) {
       shopping: list,
       remaining: remainingCount(list, checked),
     };
-  }, [plan, findRecipe, prices, store, catalogStatus, status, weekStart, slots, weeklyBudget, selectedDay, change, history, checked, db, show, portionCost, catalog, settings?.preferences]);
+  }, [plan, findRecipe, prices, store, catalogStatus, status, weekStart, slots, weeklyBudget, portions, selectedDay, change, history, checked, db, show, portionCost, catalog, settings?.preferences]);
 
   return <PlanningContext.Provider value={value}>{children}</PlanningContext.Provider>;
 }

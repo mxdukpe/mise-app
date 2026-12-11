@@ -29,7 +29,7 @@ export type Settings = OnboardingAnswers & {
   homeStore: string | null; // magasin proche choisi avec « Faire mes courses ici »
   onboardingDone: boolean;
   themeMode: ThemeMode;
-  portions: number; // portions proposées pour une nouvelle recette
+  portions: number; // portions par repas : toutes les recettes, la liste de courses et le budget suivent ce nombre
   // Rappels : le choix est enregistré, rien n'est programmé pour l'instant.
   notifications: { sunday: boolean; cooking: boolean };
 };
@@ -43,11 +43,13 @@ export const DEFAULT_ANSWERS: OnboardingAnswers = {
   nearbyStores: true,
 };
 
+export const DEFAULT_PORTIONS = 2;
+
 // Réglages qui ne viennent pas de l'onboarding, avec les valeurs par défaut du prototype.
 const DEFAULT_EXTRAS = {
   homeStore: null,
   themeMode: 'system' as ThemeMode,
-  portions: 2,
+  portions: DEFAULT_PORTIONS,
   notifications: { sunday: true, cooking: false },
 };
 

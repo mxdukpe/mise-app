@@ -313,11 +313,14 @@ export default function ReglagesScreen() {
         <Button label="Terminé" size="m" block onPress={() => close()} />
       </Sheet>
 
-      <Sheet visible={sheet === 'portions'} onClose={() => close()} onDismissed={dismissed} eyebrow="Planification" title="Portions par recette">
+      <Sheet visible={sheet === 'portions'} onClose={() => close()} onDismissed={dismissed} eyebrow="Planification" title="Portions par repas">
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+          Toutes les recettes s’affichent pour ce nombre de portions : quantités, prix, liste de courses et budget de la semaine.
+        </Text>
         <View style={[{ borderRadius: shape.lgPlus, paddingVertical: spacing[5], paddingHorizontal: spacing[4], backgroundColor: colors.surfaceContainerLow }]}>
           <Stepper
             value={String(settings.portions)}
-            label={`${settings.portions} portions par recette`}
+            label={`${settings.portions} portions par repas`}
             less={{ label: 'Diminuer', disabled: settings.portions <= PORTIONS.min, onPress: () => setPortions(stepPortions(settings.portions, -1)) }}
             more={{ label: 'Augmenter', disabled: settings.portions >= PORTIONS.max, onPress: () => setPortions(stepPortions(settings.portions, 1)) }}
           />

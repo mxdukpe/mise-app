@@ -178,6 +178,23 @@ describe('liste de courses', () => {
     expect(list.groups).toEqual([]);
     expect(list.total).toBe(0);
   });
+
+  it('suit les portions des réglages', () => {
+    // Atassi : recette pour 4 avec 300 g de niébé (paquet de 1 kg). 3 repas pour 4 → 900 g, pour 6 → 1,35 kg.
+    const plan = [0, 1, 2].reduce((p, day) => assignMeal(p, day, 'midi', 'atassi'), emptyWeek());
+    const niebe = (portions: number) => shoppingList(plan, find, prices(), 'aldi', portions).items.find((i) => i.ingredientId === 'niebe')!.packs;
+    expect(niebe(4)).toBe(1);
+    expect(niebe(6)).toBe(2);
+  });
+});
+
+describe('coût de la semaine et portions', () => {
+  it('compte les portions des réglages pour chaque repas', () => {
+    const plan = assignMeal(assignMeal(emptyWeek(), 0, 'midi', 'atassi'), 1, 'soir', 'chili');
+    const one = cost(plan, 'aldi');
+    const two = weekCost(plan, find, (r) => portionCost(r, prices(), 'aldi'), 2);
+    expect(two).toBeCloseTo(one * 2, 6);
+  });
 });
 
 describe('semaine en cours', () => {

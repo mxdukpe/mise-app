@@ -1,5 +1,5 @@
 // Liste de courses calculée à partir du planning de la semaine, comme dans le prototype :
-// une portion par créneau, quantités additionnées puis arrondies au conditionnement, rayons dans l'ordre du magasin.
+// autant de portions par créneau que dans les réglages, quantités additionnées puis arrondies au conditionnement, rayons dans l'ordre du magasin.
 // La liste n'est jamais enregistrée : seules les cases cochées le sont.
 
 import { AISLES, AISLE_ORDER, Aisle, IngredientId, Recipe, SHOPS, Shop, StoreId, shopFor } from '../../data/model';
@@ -23,12 +23,18 @@ export type AisleGroup = { aisle: Aisle | 'afrique'; label: string; items: Shopp
 
 export type ShoppingList = { groups: AisleGroup[]; items: ShoppingEntry[]; total: number };
 
-export function shoppingList(plan: WeekPlan, findRecipe: (id: string) => Recipe | undefined, prices: Prices, store: StoreId): ShoppingList {
+export function shoppingList(
+  plan: WeekPlan,
+  findRecipe: (id: string) => Recipe | undefined,
+  prices: Prices,
+  store: StoreId,
+  portions = 1,
+): ShoppingList {
   const need: Record<IngredientId, number> = {};
   for (const meal of plannedMeals(plan)) {
     const recipe = findRecipe(meal.recipeId!);
     if (!recipe) continue;
-    for (const { id, qty } of recipe.ingredients) need[id] = (need[id] ?? 0) + qty / recipe.servings;
+    for (const { id, qty } of recipe.ingredients) need[id] = (need[id] ?? 0) + (qty / recipe.servings) * portions;
   }
 
   const items: ShoppingEntry[] = Object.entries(need).map(([id, qty]) => {
@@ -62,8 +68,8 @@ export function shoppingList(plan: WeekPlan, findRecipe: (id: string) => Recipe 
 }
 
 // Total de la même liste dans chaque magasin choisi, pour comparer Aldi et Auchan.
-export function compareStores(plan: WeekPlan, findRecipe: (id: string) => Recipe | undefined, prices: Prices, stores: StoreId[]) {
-  return stores.map((store) => ({ store, total: shoppingList(plan, findRecipe, prices, store).total }));
+export function compareStores(plan: WeekPlan, findRecipe: (id: string) => Recipe | undefined, prices: Prices, stores: StoreId[], portions = 1) {
+  return stores.map((store) => ({ store, total: shoppingList(plan, findRecipe, prices, store, portions).total }));
 }
 
 // Articles pas encore dans le panier (pastille de l'onglet Courses).

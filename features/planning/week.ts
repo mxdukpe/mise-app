@@ -121,11 +121,11 @@ export function bestStreak(plan: WeekPlan) {
   return best;
 }
 
-// Coût de la semaine : une portion par créneau planifié, comme dans le prototype.
-export function weekCost(plan: WeekPlan, findRecipe: FindRecipe, portionCost: (r: Recipe) => number) {
+// Coût de la semaine : les portions des réglages pour chaque créneau planifié.
+export function weekCost(plan: WeekPlan, findRecipe: FindRecipe, portionCost: (r: Recipe) => number, portions = 1) {
   return plannedMeals(plan).reduce((total, m) => {
     const recipe = findRecipe(m.recipeId!);
-    return recipe ? total + portionCost(recipe) : total;
+    return recipe ? total + portionCost(recipe) * portions : total;
   }, 0);
 }
 

@@ -7,6 +7,9 @@ import { useTheme } from '../../ThemeProvider';
 import { STORES } from '../../data/model';
 import { euro, euroSpoken, recipeQty } from '../../features/format';
 import { useCatalog } from '../../features/catalog/CatalogProvider';
+import { useSettings } from '../../features/settings/SettingsProvider';
+import { DEFAULT_PORTIONS } from '../../features/settings/settings';
+import { scaledIngredients } from '../../features/recipes/scale';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Receipt } from '../../components/ui/Receipt';
@@ -33,7 +36,9 @@ export default function RecipeDetailScreen() {
   // En très grande taille de texte : statistiques l'une sous l'autre.
   const stacked = useWindowDimensions().fontScale >= 1.5;
 
-  const { status, reload, findRecipe, inLibrary, saveRecipe, ingredients, store, recipeCost, portionCost } = useCatalog();
+  const { status, reload, findRecipe, inLibrary, saveRecipe, ingredients, store, portionCost } = useCatalog();
+  // La fiche s'affiche pour les portions des réglages, quelles que soient celles de la recette d'origine.
+  const portions = useSettings().settings?.portions ?? DEFAULT_PORTIONS;
   const recipe = findRecipe(id);
   // Contenu, chargement, introuvable (vide) ou erreur (l'état peut être forcé en développement, pour les captures).
   const view = applyForced(status === 'ready' ? (recipe ? 'ready' : 'empty') : status, useForcedState());
@@ -81,8 +86,9 @@ export default function RecipeDetailScreen() {
     );
   }
 
-  const total = recipeCost(recipe);
   const perPortion = portionCost(recipe);
+  const total = perPortion * portions;
+  const adapted = portions !== recipe.servings;
   const storeName = STORES[store];
   const imported = inLibrary(recipe.id);
   const sourceHost = recipe.sourceUrl ? new URL(recipe.sourceUrl).hostname.replace(/^www\./, '') : null;
@@ -137,7 +143,7 @@ export default function RecipeDetailScreen() {
         <Receipt>
           <View style={[!stacked && styles.inline]}>
             <Stat value={`${recipe.time} min`} label="TEMPS" spoken={`${recipe.time} minutes de préparation`} stacked={stacked} />
-            <Stat value={String(recipe.servings)} label="PORTIONS" spoken={`${recipe.servings} portions`} stacked={stacked} divided />
+            <Stat value={String(portions)} label="PORTIONS" spoken={`${portions} portions`} stacked={stacked} divided />
             <Stat value={euro(perPortion)} label="LA PORTION" spoken={`${euroSpoken(perPortion)} par portion`} stacked={stacked} />
           </View>
         </Receipt>
@@ -146,17 +152,22 @@ export default function RecipeDetailScreen() {
         <View style={[styles.sheet, elevation.level2, { backgroundColor: colors.surfaceContainerLowest, borderColor: colors.outline, padding: spacing[4], gap: spacing[1] }]}>
           <View style={[styles.between, styles.baseline, styles.wrapRow]}>
             <Text maxFontSizeMultiplier={BODY_SCALE} accessibilityRole="header" style={[type.titleLarge, { color: colors.onSurface }]}>
-              Ingrédients <Text style={[type.accentSmall, { color: colors.onSurface }]}>pour {recipe.servings}</Text>
+              Ingrédients <Text style={[type.accentSmall, { color: colors.onSurface }]}>pour {portions}</Text>
             </Text>
             <Text
               maxFontSizeMultiplier={BODY_SCALE}
               style={[type.monoSmall, styles.num, { color: colors.onSurfaceVariant }]}
-              accessibilityLabel={`Pour ${recipe.servings} portions, ${euroSpoken(total)} chez ${storeName}`}
+              accessibilityLabel={`Pour ${portions} portions, ${euroSpoken(total)} chez ${storeName}`}
             >
               {euro(total)} · {storeName.toUpperCase()}
             </Text>
           </View>
-          {recipe.ingredients.map((item) => {
+          {adapted ? (
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.hand, { color: colors.tertiary, fontSize: 19, lineHeight: 22 }]}>
+              recette prévue pour {recipe.servings}, quantités adaptées !
+            </Text>
+          ) : null}
+          {scaledIngredients(recipe, portions).map((item) => {
             const ing = ingredients[item.id];
             const name = ing.recipeName ?? ing.name;
             const qty = recipeQty(ing, item.qty);

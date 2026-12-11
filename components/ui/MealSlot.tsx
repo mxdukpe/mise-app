@@ -9,7 +9,8 @@ import { springFor, useReduceMotion } from './motion';
 import { RecipeThumb } from './RecipeThumb';
 import { BODY_SCALE } from './TopAppBar';
 
-export type Meal = { name: string; minutes: number; cost: number; recipe?: { name: string; tags: string[]; image?: string } };
+// cost : prix du repas pour `portions` portions (une seule si absent).
+export type Meal = { name: string; minutes: number; cost: number; portions?: number; recipe?: { name: string; tags: string[]; image?: string } };
 
 type Props = {
   label: string; // « Petit-déj », « Midi », « Goûter », « Dîner »
@@ -96,7 +97,7 @@ export function MealSlot({ label, color, meal, done = false, added, onAdd, onOpe
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${label} : ${meal.name}, ${meal.minutes} minutes, ${euroSpoken(meal.cost)} la portion${done ? ', préparé' : ''}`}
+          accessibilityLabel={`${label} : ${meal.name}, ${meal.minutes} minutes, ${meal.portions && meal.portions > 1 ? `${meal.portions} portions, ${euroSpoken(meal.cost)}` : `${euroSpoken(meal.cost)} la portion`}${done ? ', préparé' : ''}`}
           accessibilityHint="Ouvre la fiche recette"
           accessibilityActions={[
             ...(onReplace ? [{ name: 'replace', label: 'Remplacer' }] : []),
@@ -115,7 +116,7 @@ export function MealSlot({ label, color, meal, done = false, added, onAdd, onOpe
             {meal.name}
           </Text>
           <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.monoSmall, styles.num, { color: inkVariant }]}>
-            {meal.minutes} min · {euro(meal.cost)}
+            {meal.minutes} min · {meal.portions && meal.portions > 1 ? `${meal.portions} pers. · ` : ''}{euro(meal.cost)}
           </Text>
         </Pressable>
         <Pressable

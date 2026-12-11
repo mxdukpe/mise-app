@@ -18,6 +18,8 @@ import { Ingredient, IngredientId, Recipe, RecipeIngredient } from '../../data/m
 import { recipeImage } from '../../data/recipeImages';
 import { recipeQty } from '../../features/format';
 import { useCatalog } from '../../features/catalog/CatalogProvider';
+import { useSettings } from '../../features/settings/SettingsProvider';
+import { DEFAULT_PORTIONS } from '../../features/settings/settings';
 import { toDraft } from '../../features/recipes/importParse';
 import { cleanTag, moveItem, removeItem, replaceItem, tagOptions } from '../../features/recipes/editList';
 import { PhotoError, pickPhoto, uploadPhoto } from '../../services/photos';
@@ -68,7 +70,10 @@ export default function NouvelleRecetteScreen() {
   // Formulaire vide, comme le brouillon du prototype.
   const [name, setName] = useState('');
   const [time, setTime] = useState('');
-  const [portions, setPortions] = useState('');
+  // Une nouvelle recette part des portions des réglages : on tape les quantités pour son foyer. Une recette importée
+  // garde celles de sa page ; la fiche les adapte ensuite aux réglages.
+  const defaultPortions = useSettings().settings?.portions ?? DEFAULT_PORTIONS;
+  const [portions, setPortions] = useState(() => String(defaultPortions));
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [ingredients, setIngredients] = useState<RecipeIngredient[]>([]);
   const [steps, setSteps] = useState<string[]>([]);
@@ -179,7 +184,7 @@ export default function NouvelleRecetteScreen() {
       const draft = toDraft(await importRecipe(url.trim()), CATALOG);
       setName(draft.name);
       setTime(draft.time ? String(draft.time) : '');
-      setPortions(draft.servings ? String(draft.servings) : '');
+      setPortions(String(draft.servings ?? defaultPortions));
       setIngredients(draft.ingredients);
       setSteps(draft.steps);
       setDrafts(draft.drafts);
@@ -383,7 +388,7 @@ export default function NouvelleRecetteScreen() {
               value={portions}
               onChangeText={setPortions}
               keyboardType="numeric"
-              accessibilityLabel="Nombre de portions"
+              accessibilityLabel="Nombre de portions pour les quantités saisies"
               placeholder="4"
               placeholderTextColor={colors.onSurfaceVariant}
               style={[

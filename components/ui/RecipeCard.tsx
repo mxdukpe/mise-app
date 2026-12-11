@@ -19,6 +19,7 @@ export type RecipeSummary = {
 type Props = {
   recipe: RecipeSummary;
   cost: number; // coût d'une portion dans le magasin courant
+  portions?: number; // portions des réglages ; sinon celles de la recette
   index: number; // rang dans la liste, pour l'apparition en cascade
   onPress: () => void;
   hint?: string;
@@ -28,11 +29,12 @@ const MEDIA = 64;
 
 // Carte recette en ligne (choix d'une recette) : photo en polaroïd penché, nom, « 25 min · 4 pers. · 1,16 € »
 // en mono, étiquettes en stickers. Feuille blanche bordée d'encre avec une ombre « sticker ».
-export function RecipeCard({ recipe, cost, index, onPress, hint = 'Ouvre la fiche recette' }: Props) {
+export function RecipeCard({ recipe, cost, portions, index, onPress, hint = 'Ouvre la fiche recette' }: Props) {
+  const servings = portions ?? recipe.servings;
   const { colors, type, shape, spacing, elevation } = useTheme();
   const reduced = useReduceMotion();
   const press = usePressShape(shape.lgPlus, shape.lg, 0.98);
-  const label = `${recipe.name}. ${recipe.time} minutes, ${recipe.servings} portions, ${euroSpoken(cost)} par portion.${
+  const label = `${recipe.name}. ${recipe.time} minutes, ${servings} portions, ${euroSpoken(cost)} par portion.${
     recipe.tags.length ? ` ${recipe.tags.join(', ')}.` : ''
   }`;
 
@@ -58,7 +60,7 @@ export function RecipeCard({ recipe, cost, index, onPress, hint = 'Ouvre la fich
         <View style={[styles.body, { gap: 2 }]}>
           <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.titleMedium, { color: colors.onSurface }]}>{recipe.name}</Text>
           <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.mono, styles.num, { color: colors.onSurfaceVariant }]}>
-            {recipe.time} min · {recipe.servings} pers. · {euro(cost)}
+            {recipe.time} min · {servings} pers. · {euro(cost)}
           </Text>
           {recipe.tags.length ? (
             <View style={[styles.tags, { gap: spacing[1], marginTop: spacing[1] }]}>

@@ -47,7 +47,7 @@ export default function SemaineScreen() {
   const router = useRouter();
   const { show } = useSnackbar();
   const { findRecipe, portionCost } = useCatalog();
-  const { status, reload, weekStart, plan, slots, weeklyBudget, selectedDay, setSelectedDay, togglePrepared, loadSample, isEmpty, weekCost, remove, restore } =
+  const { status, reload, weekStart, plan, slots, weeklyBudget, portions, selectedDay, setSelectedDay, togglePrepared, loadSample, isEmpty, weekCost, remove, restore } =
     usePlanning();
   const [pick, setPick] = useState<SlotTarget | null>(null);
   const [mealMenu, setMealMenu] = useState<(SlotTarget & { name: string }) | null>(null);
@@ -143,7 +143,7 @@ export default function SemaineScreen() {
                   key={slot}
                   label={SLOT_LABELS[slot]}
                   color={colors[SLOT_TINT[slot]]}
-                  meal={recipe ? { name, minutes: leftover ? LEFTOVER_MINUTES : recipe.time, cost: portionCost(recipe), recipe } : undefined}
+                  meal={recipe ? { name, minutes: leftover ? LEFTOVER_MINUTES : recipe.time, cost: portionCost(recipe) * portions, portions, recipe } : undefined}
                   done={!!meal?.prepared}
                   onAdd={() => setPick({ day, slot })}
                   onOpen={() => recipe && router.push(`/recipe/${recipe.id}`)}

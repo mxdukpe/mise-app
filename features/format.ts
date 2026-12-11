@@ -34,6 +34,9 @@ export function listQty(i: Ingredient, packs: number) {
   return `${times}${unitText(i.pack, i.unit)}`;
 }
 
+// Quantité recalculée pour un autre nombre de portions : 133,3 g → 135 g, 7,5 ml → 8 ml, jamais 0.
+const niceAmount = (q: number) => (q >= 100 ? Math.round(q / 5) * 5 : Math.max(1, Math.round(q)));
+
 // Quantité dans une recette : « 2 boîtes », « 40 cl », « 2 c. à s. », « 1 pièce ».
 export function recipeQty(i: Ingredient, q: number) {
   if (i.show === 'boite') {
@@ -45,8 +48,9 @@ export function recipeQty(i: Ingredient, q: number) {
     const p = Math.round(q * 2) / 2;
     return `${decimal(p)} ${p > 1 ? 'pièces' : 'pièce'}`;
   }
-  if (i.unit === 'ml') return q >= 100 ? `${decimal(+(q / 10).toFixed(1))} cl` : `${q} ml`;
-  return unitText(Math.round(q), 'g');
+  const n = niceAmount(q);
+  if (i.unit === 'ml') return n >= 100 ? `${decimal(+(n / 10).toFixed(1))} cl` : `${n} ml`;
+  return unitText(n, 'g');
 }
 
 // Quantité d'un ingrédient dans le brouillon d'une recette : « 2 × 400 g » si c'est un nombre entier de conditionnements.
