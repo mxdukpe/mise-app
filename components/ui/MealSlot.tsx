@@ -1,36 +1,42 @@
 import React, { useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import Animated, { interpolateColor, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useTheme } from '../../ThemeProvider';
 import { springs } from '../../theme';
 import { euro, euroSpoken } from '../../features/format';
 import { springFor, useReduceMotion } from './motion';
+import { RecipeThumb } from './RecipeThumb';
 import { BODY_SCALE } from './TopAppBar';
 
-export type Meal = { name: string; minutes: number; cost: number };
+export type Meal = { name: string; minutes: number; cost: number; recipe?: { name: string; tags: string[]; image?: string } };
 
 type Props = {
-  label: string; // « Midi », « Soir »
+  label: string; // « Petit-déj », « Midi », « Goûter », « Dîner »
+  color?: string; // pastel du repas, pour son étiquette
   meal?: Meal; // absent : créneau vide
   done?: boolean;
   added?: boolean; // vient d'être choisi : il apparaît en ressort
   onAdd?: () => void;
   onOpen?: () => void;
   onToggleDone?: () => void;
-  onMore?: () => void; // appui long : feuille « Remplacer · Retirer » (05b)
+  onMore?: () => void; // appui long : feuille « Remplacer · Retirer »
   onReplace?: () => void; // actions VoiceOver, sans passer par la feuille
   onRemove?: () => void;
 };
 
-const CHECK = 32;
+const CHECK = 30;
+const THUMB = 48;
+const INK = '#1A1714'; // texte sur les pastels, en clair comme en sombre
 
-// Créneau repas (mi-slot) : vide en pointillés (« Ajouter un repas »), rempli avec temps et coût par portion,
-// préparé en primaryContainer et shape.xl. La coche tourne en ressort ; un repas non coché reste un état neutre.
-export function MealSlot({ label, meal, done = false, added, onAdd, onOpen, onToggleDone, onMore, onReplace, onRemove }: Props) {
-  const { colors, type, shape, size, spacing } = useTheme();
+// Repas du jour, style carnet : feuille blanche bordée d'encre avec une ombre « sticker », photo en polaroïd penché,
+// étiquette du repas sur son pastel, temps et prix en mono. Préparé : la carte passe en matcha et la coche se remplit.
+// Créneau vide : cadre en pointillés « + Ajouter un repas ».
+export function MealSlot({ label, color, meal, done = false, added, onAdd, onOpen, onToggleDone, onMore, onReplace, onRemove }: Props) {
+  const { colors, type, spacing, elevation, fonts } = useTheme();
   const reduced = useReduceMotion();
   const enter = useSharedValue(added ? 0 : 1);
+  const tint = color ?? colors.peche;
 
   useEffect(() => {
     if (added) enter.value = reduced ? withSpring(1, springs.effects) : withSpring(1, springs.spatialFast);
@@ -40,6 +46,12 @@ export function MealSlot({ label, meal, done = false, added, onAdd, onOpen, onTo
     transform: reduced ? [] : [{ scale: 0.88 + 0.12 * enter.value }],
   }));
 
+  const pill = (
+    <View style={[styles.pill, { backgroundColor: tint }]}>
+      <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelSmall, styles.upper, { color: INK }]}>{label}</Text>
+    </View>
+  );
+
   if (!meal) {
     return (
       <Pressable
@@ -48,33 +60,40 @@ export function MealSlot({ label, meal, done = false, added, onAdd, onOpen, onTo
         onPress={onAdd}
         style={({ pressed }) => [
           styles.empty,
-          {
-            minHeight: 72,
-            gap: spacing[1],
-            paddingVertical: spacing[2],
-            paddingLeft: spacing[4],
-            paddingRight: spacing[2],
-            borderRadius: shape.lg,
-            borderColor: colors.outline,
-            backgroundColor: colors.surfaceContainerHigh,
-            opacity: pressed ? 0.88 : 1,
-          },
+          { minHeight: 64, gap: spacing[3], paddingHorizontal: spacing[3], borderColor: colors.outline, opacity: pressed ? 0.7 : 1 },
         ]}
       >
-        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.label, { color: colors.onSurfaceVariant }]}>{label}</Text>
+        {pill}
         <View style={[styles.row, { gap: spacing[1] }]}>
-          <MaterialIcons name="add" size={20} color={colors.primary} />
-          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.titleMedium, { color: colors.primary }]}>Ajouter un repas</Text>
+          <MaterialIcons name="add" size={18} color={colors.onSurface} />
+          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.mono, { color: colors.onSurface, fontFamily: fonts.monoBold }]}>Ajouter un repas</Text>
         </View>
       </Pressable>
     );
   }
 
-  const ink = done ? colors.onPrimaryContainer : colors.onSurface;
-  const inkVariant = done ? colors.onPrimaryContainer : colors.onSurfaceVariant;
+  const ink = done ? INK : colors.onSurface;
+  const inkVariant = done ? INK : colors.onSurfaceVariant;
   return (
     <Animated.View style={enterStyle}>
-      <DoneSurface done={done}>
+      <View
+        style={[
+          styles.row,
+          styles.card,
+          elevation.level2,
+          {
+            minHeight: 72,
+            gap: spacing[3],
+            padding: spacing[2],
+            paddingRight: spacing[1],
+            borderColor: colors.outline,
+            backgroundColor: done ? colors.matcha : colors.surfaceContainerLowest,
+          },
+        ]}
+      >
+        <View style={[styles.polaroid, { borderColor: colors.outlineVariant, backgroundColor: colors.surfaceContainerLowest, transform: [{ rotate: '-3deg' }] }]}>
+          <RecipeThumb recipe={meal.recipe ?? { name: meal.name, tags: [] }} width={THUMB} height={THUMB} radius={3} />
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${label} : ${meal.name}, ${meal.minutes} minutes, ${euroSpoken(meal.cost)} la portion${done ? ', préparé' : ''}`}
@@ -89,97 +108,66 @@ export function MealSlot({ label, meal, done = false, added, onAdd, onOpen, onTo
           }}
           onPress={onOpen}
           onLongPress={onMore}
-          style={[styles.open, { gap: 2, paddingVertical: spacing[1] }]}
+          style={[styles.open, { gap: 3 }]}
         >
-          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.label, { color: inkVariant }]}>{label}</Text>
+          {pill}
           <Text maxFontSizeMultiplier={BODY_SCALE} numberOfLines={1} style={[type.titleMedium, { color: ink }]}>
             {meal.name}
           </Text>
-          <View style={[styles.row, { gap: spacing[1] }]}>
-            <MaterialIcons name="schedule" size={16} color={inkVariant} />
-            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, styles.num, { color: inkVariant }]}>
-              {meal.minutes} min · {euro(meal.cost)}
-            </Text>
-          </View>
+          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.monoSmall, styles.num, { color: inkVariant }]}>
+            {meal.minutes} min · {euro(meal.cost)}
+          </Text>
         </Pressable>
         <Pressable
           accessibilityRole="togglebutton"
           accessibilityLabel={`${done ? 'Annuler : ' : 'Marquer comme préparé : '}${meal.name}`}
           accessibilityState={{ checked: done }}
           onPress={onToggleDone}
-          style={[styles.center, { width: size.tapMin, height: size.tapMin }]}
+          style={[styles.center, styles.tap]}
         >
           <Check done={done} />
         </Pressable>
-      </DoneSurface>
+      </View>
     </Animated.View>
   );
 }
 
-// Fond du créneau : surfaceContainerLow → primaryContainer en `effects`, rayon shape.lg → shape.xl en ressort.
-function DoneSurface({ done, children }: { done: boolean; children: React.ReactNode }) {
-  const { colors, shape, spacing, elevation } = useTheme();
-  const reduced = useReduceMotion();
-  const p = useSharedValue(done ? 1 : 0);
-  const r = useSharedValue(done ? 1 : 0);
-  useEffect(() => {
-    p.value = withSpring(done ? 1 : 0, springs.effects);
-    r.value = reduced ? (done ? 1 : 0) : withSpring(done ? 1 : 0, springs.spatialDefault);
-  }, [done, reduced, p, r]);
-  const style = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(p.value, [0, 1], [colors.surfaceContainerLow, colors.primaryContainer]),
-    borderRadius: shape.lg + (shape.xl - shape.lg) * r.value,
-    shadowOpacity: elevation.level1.shadowOpacity * (1 - p.value),
-  }));
-  return (
-    <Animated.View
-      style={[
-        styles.row,
-        elevation.level1,
-        { minHeight: 72, gap: spacing[2], paddingVertical: spacing[2], paddingLeft: spacing[4], paddingRight: spacing[2] },
-        style,
-      ]}
-    >
-      {children}
-    </Animated.View>
-  );
-}
-
-// Coche du créneau : cercle à contour → carré arrondi primary penché de 8°, avec un « éclat » en ressort quand on coche.
+// Coche : cercle en pointillés → rond matcha bordé d'encre avec une coche, et un petit « pop » quand on coche.
 function Check({ done }: { done: boolean }) {
-  const { colors, shape } = useTheme();
+  const { colors } = useTheme();
   const reduced = useReduceMotion();
-  const p = useSharedValue(done ? 1 : 0);
   const burst = useSharedValue(1);
   const prev = useRef(done);
   useEffect(() => {
-    p.value = withSpring(done ? 1 : 0, springFor(reduced, 'spatialFast'));
-    // L'éclat ne se joue qu'au moment où l'on coche, pas à l'affichage d'un repas déjà préparé.
+    // Le pop ne se joue qu'au moment où l'on coche, pas à l'affichage d'un repas déjà préparé.
     const justChecked = done && !prev.current;
     prev.current = done;
-    if (justChecked && !reduced) burst.value = withSequence(withTiming(0, { duration: 0 }), withSpring(1, springs.spatialFast));
-  }, [done, reduced, p, burst]);
-  const style = useAnimatedStyle(() => ({
-    borderRadius: CHECK / 2 + (shape.md - CHECK / 2) * p.value,
-    backgroundColor: interpolateColor(p.value, [0, 1], ['transparent', colors.primary]),
-    borderColor: interpolateColor(p.value, [0, 1], [colors.outline, colors.primary]),
-    transform: reduced
-      ? []
-      : [{ scale: 0.6 + 0.4 * burst.value }, { rotate: `${-8 * p.value - 32 * (1 - burst.value) * p.value}deg` }],
-  }));
+    if (justChecked && !reduced) burst.value = withSequence(withTiming(0.6, { duration: 0 }), withSpring(1, springFor(reduced, 'spatialFast')));
+  }, [done, reduced, burst]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: burst.value }] }));
   return (
-    <Animated.View style={[styles.check, style]}>
-      {done ? <MaterialIcons name="check" size={20} color={colors.onPrimary} /> : null}
+    <Animated.View
+      style={[
+        styles.check,
+        { borderColor: done ? INK : colors.outline, borderStyle: done ? 'solid' : 'dashed', backgroundColor: done ? colors.surfaceContainerLowest : 'transparent' },
+        style,
+      ]}
+    >
+      {done ? <MaterialIcons name="check" size={20} color={INK} /> : null}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  empty: { borderWidth: 2, borderStyle: 'dashed', justifyContent: 'center', alignItems: 'flex-start' },
+  empty: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 18 },
+  card: { borderWidth: 1.5, borderRadius: 18 },
+  polaroid: { padding: 3, borderWidth: 1, borderRadius: 5 },
   row: { flexDirection: 'row', alignItems: 'center' },
-  open: { flex: 1, minWidth: 0 },
-  label: { textTransform: 'uppercase' },
+  open: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
+  pill: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 1 },
+  upper: { textTransform: 'uppercase' },
   num: { fontVariant: ['tabular-nums'] },
   center: { alignItems: 'center', justifyContent: 'center' },
-  check: { width: CHECK, height: CHECK, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tap: { width: 44, height: 44 },
+  check: { width: CHECK, height: CHECK, borderRadius: CHECK / 2, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 });

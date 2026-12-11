@@ -15,11 +15,11 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
 };
 
-// Groupe de boutons connectés (mi-group, pleine largeur) : segments surfaceContainerHighest,
-// côtés extérieurs en pilule, intérieurs en shape.sm ; le choix passe en pilule secondaryContainer avec une coche.
+// Groupe de choix (pleine largeur) dans une pilule bordée d'encre : le choix passe en pilule pêche avec une coche.
 export function ButtonGroup<T extends string>({ label, options, value, onChange }: Props<T>) {
+  const { colors } = useTheme();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.group}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[styles.group, { borderColor: colors.outline, backgroundColor: colors.surfaceContainerLowest }]}>
       {options.map((o, i) => (
         <Segment
           key={o.value}
@@ -37,7 +37,7 @@ export function ButtonGroup<T extends string>({ label, options, value, onChange 
 type SegmentProps = { label: string; selected: boolean; first: boolean; last: boolean; onPress: () => void };
 
 function Segment({ label, selected, first, last, onPress }: SegmentProps) {
-  const { colors, type, shape, size, spacing } = useTheme();
+  const { colors, type, shape, size, spacing, fonts } = useTheme();
   const reduced = useReduceMotion();
   const height = size.buttonS;
   const pill = height / 2; // rayon d'une pilule à cette hauteur
@@ -70,21 +70,26 @@ function Segment({ label, selected, first, last, onPress }: SegmentProps) {
           minHeight: height,
           gap: 6,
           paddingHorizontal: spacing[4],
-          backgroundColor: selected ? colors.secondaryContainer : colors.surfaceContainerHighest,
+          backgroundColor: selected ? colors.peche : 'transparent',
         },
         radius,
       ]}
     >
-      {selected ? <MaterialIcons name="check" size={18} color={colors.onSecondaryContainer} /> : null}
-      <Text maxFontSizeMultiplier={CONTROL_SCALE} style={[type.labelLarge, styles.label, { color: selected ? colors.onSecondaryContainer : colors.onSurfaceVariant }]}>
+      {selected ? <MaterialIcons name="check" size={18} color={INK} /> : null}
+      <Text
+        maxFontSizeMultiplier={CONTROL_SCALE}
+        style={[type.labelLarge, styles.label, { color: selected ? INK : colors.onSurface, fontFamily: selected ? fonts.bodyBold : fonts.bodyMedium }]}
+      >
         {label}
       </Text>
     </AnimatedPressable>
   );
 }
 
+const INK = '#1A1714'; // encre sur la pêche, en clair comme en sombre
+
 const styles = StyleSheet.create({
-  group: { flexDirection: 'row', gap: 2 },
+  group: { flexDirection: 'row', gap: 2, borderWidth: 1.5, borderRadius: 999, padding: 3 },
   segment: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 4 },
   // Le libellé passe à la ligne en très grande taille de texte plutôt que d'être coupé.
   label: { flexShrink: 1, textAlign: 'center' },

@@ -24,7 +24,7 @@ const BOX = 24;
 // Article de la liste de courses (mi-item) : case à cocher animée, nom barré une fois dans le panier,
 // prix touchable pour le corriger en rayon, en primary quand il a été corrigé.
 export function ShoppingItem({ name, qty, price, checked, edited, flash, onToggle, onEditPrice }: Props) {
-  const { colors, type, shape, size, spacing } = useTheme();
+  const { colors, type, shape, size, spacing, fonts } = useTheme();
   const reduced = useReduceMotion();
   const c = useSharedValue(checked ? 1 : 0);
   const glow = useSharedValue(0);
@@ -68,7 +68,7 @@ export function ShoppingItem({ name, qty, price, checked, edited, flash, onToggl
           >
             {name}
           </Text>
-          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, styles.num, { color: edited ? colors.primary : colors.onSurfaceVariant }]}>
+          <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.monoSmall, styles.num, { color: edited ? colors.tertiary : colors.onSurfaceVariant }]}>
             {qty}
             {support}
           </Text>
@@ -89,7 +89,7 @@ export function ShoppingItem({ name, qty, price, checked, edited, flash, onToggl
           },
         ]}
       >
-        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelLarge, styles.num, { color: priceColor }]}>{euro(price)}</Text>
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.mono, styles.num, { color: priceColor, fontFamily: fonts.monoBold }]}>{euro(price)}</Text>
         <MaterialIcons name="edit" size={16} color={colors.onSurfaceVariant} />
       </Pressable>
     </Animated.View>

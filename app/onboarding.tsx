@@ -15,6 +15,7 @@ import { WelcomePage } from '../components/onboarding/WelcomePage';
 import { BudgetPage } from '../components/onboarding/BudgetPage';
 import { StoresPage } from '../components/onboarding/StoresPage';
 import { useReduceMotion } from '../components/ui/motion';
+import { GridPaper } from '../components/ui/GridPaper';
 
 const PAGES = 3;
 const SWIPE_START = 12; // points avant que le glissement ne démarre
@@ -82,6 +83,7 @@ export default function OnboardingScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.surface }]}>
+      <GridPaper />
       <GestureDetector gesture={swipe}>
         <View style={styles.pagerContainer}>
           <Animated.View style={[styles.pagesRow, { width: width * PAGES }, animatedStyle]}>

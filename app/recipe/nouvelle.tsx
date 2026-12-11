@@ -28,6 +28,7 @@ import { Chip } from '../../components/ui/Chip';
 import { IconButton } from '../../components/ui/IconButton';
 import { TopAppBar } from '../../components/ui/TopAppBar';
 import { useReduceMotion } from '../../components/ui/motion';
+import { GridPaper } from '../../components/ui/GridPaper';
 
 const FIELD_HEIGHT = 52;
 const STEP_FIELD_MIN = 80;
@@ -40,7 +41,7 @@ const HAIRLINE = 2;
 // Ingrédients et étapes : modifier (appui), monter, descendre, retirer. Étiquettes : celles de Mise ou les siennes.
 // Photo : celle de la page importée, ou la sienne (galerie ou appareil), envoyée dans Supabase.
 export default function NouvelleRecetteScreen() {
-  const { colors, type, shape, spacing } = useTheme();
+  const { colors, type, shape, spacing, elevation } = useTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reduced = useReduceMotion();
@@ -229,17 +230,19 @@ export default function NouvelleRecetteScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
+      <GridPaper />
       <TopAppBar
-        title={editing ? 'Modifier la recette' : 'Nouvelle recette'}
+        title={editing ? 'Modifier,' : 'Nouvelle recette,'}
+        accent={editing ? 'à ta façon.' : 'à ta façon.'}
         onBack={() => router.back()}
       />
 
       <ScrollView contentContainerStyle={[styles.scroll, { padding: spacing[4], gap: spacing[5] }]}>
         {/* Importer depuis un lien (pas en modification) */}
         {editing ? null : (
-        <View style={{ gap: spacing[3], padding: spacing[4], borderRadius: shape.lgPlus, backgroundColor: colors.surfaceContainerLow }}>
-          <Text accessibilityRole="header" style={[type.titleMedium, { color: colors.onSurface }]}>Importer depuis un lien</Text>
-          <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+        <View style={[elevation.level2, { gap: spacing[3], padding: spacing[4], borderRadius: shape.lgPlus, borderWidth: 1.5, borderColor: colors.outline, backgroundColor: colors.peche }]}>
+          <Text accessibilityRole="header" style={[type.titleLarge, { color: INK }]}>Importer depuis un lien</Text>
+          <Text style={[type.bodyMedium, { color: INK }]}>
             Colle le lien d’une recette (Marmiton, Cuisine AZ, 750g…) : Mise remplit le formulaire, tu vérifies.
           </Text>
           <TextInput
@@ -287,8 +290,8 @@ export default function NouvelleRecetteScreen() {
         )}
 
         {editing ? null : (
-          <Text style={[type.labelLarge, { color: colors.onSurfaceVariant, textAlign: 'center' }]}>
-            {sourceUrl ? 'Vérifie et complète' : 'Ou écris ta recette'}
+          <Text style={[type.hand, { color: colors.tertiary, textAlign: 'center', transform: [{ rotate: '-2deg' }] }]}>
+            {sourceUrl ? 'vérifie et complète ↓' : 'ou écris-la toi-même ↓'}
           </Text>
         )}
 
@@ -303,9 +306,9 @@ export default function NouvelleRecetteScreen() {
               style={{ height: PHOTO_HEIGHT, borderRadius: shape.lg, backgroundColor: colors.surfaceContainerHigh }}
             />
           ) : (
-            <View style={[styles.photoEmpty, { height: PHOTO_HEIGHT, borderRadius: shape.lg, backgroundColor: colors.surfaceContainerLow, padding: spacing[4] }]}>
-              <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant, textAlign: 'center' }]}>
-                {photoBroken ? 'La photo de cette page ne s’affiche pas en dehors de son site. Ajoute la tienne.' : 'Pas encore de photo'}
+            <View style={[styles.photoEmpty, { height: PHOTO_HEIGHT, borderRadius: shape.lg, borderColor: colors.outline, padding: spacing[4] }]}>
+              <Text style={[type.hand, { color: colors.tertiary, textAlign: 'center' }]}>
+                {photoBroken ? 'la photo de ce site ne s’affiche pas ici : ajoute la tienne !' : 'ta photo ici'}
               </Text>
             </View>
           )}
@@ -720,10 +723,12 @@ function RowActions({ name, first, last, reorder, onMove, onRemove }: {
   );
 }
 
+const INK = '#1A1714'; // texte sur la carte pêche, en clair comme en sombre
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
   actions: { flexDirection: 'row', alignItems: 'center' },
-  photoEmpty: { alignItems: 'center', justifyContent: 'center' },
+  photoEmpty: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderStyle: 'dashed' },
   scroll: { flexGrow: 1 },
   input: { borderWidth: 1 },
   row: { flexDirection: 'row' },

@@ -28,6 +28,7 @@ import { SwitchRow } from '../../components/ui/SwitchRow';
 import { BODY_SCALE, TopAppBar } from '../../components/ui/TopAppBar';
 import { IconName } from '../../components/ui/motion';
 import { DEV_TOOLS, ForcedState, setForcedState, useForcedState } from '../../features/dev/forcedState';
+import { GridPaper } from '../../components/ui/GridPaper';
 
 const FORCED: { value: ForcedState | null; label: string }[] = [
   { value: null, label: 'Normal' },
@@ -162,8 +163,9 @@ export default function ReglagesScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.surface }]}>
+      <GridPaper />
       <ScrollView contentContainerStyle={{ paddingHorizontal: spacing[3], paddingBottom: spacing[8], gap: spacing[5] }}>
-        <TopAppBar title="Réglages" />
+        <TopAppBar title="Réglages," accent="à ta sauce." />
 
         <Section title="Planification">
           <ListGroup>
@@ -193,7 +195,7 @@ export default function ReglagesScreen() {
             <View style={[{ backgroundColor: colors.surfaceContainerLowest, paddingHorizontal: spacing[4], paddingVertical: spacing[1] }]}>
               <SwitchRow
                 label="Rappel avant de cuisiner"
-                support="30 min avant le repas du soir"
+                support="30 min avant le dîner"
                 value={settings.notifications.cooking && allowed}
                 onChange={(on) => setReminder('cooking', on)}
               />

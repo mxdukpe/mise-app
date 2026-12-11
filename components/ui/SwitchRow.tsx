@@ -51,13 +51,13 @@ export function SwitchRow({ label, support, value, onChange }: Props) {
           styles.track,
           {
             borderRadius: shape.full,
-            backgroundColor: value ? colors.primary : colors.surfaceContainerHighest,
-            borderColor: value ? colors.primary : colors.outline,
+            backgroundColor: value ? colors.matcha : colors.surfaceContainerLowest,
+            borderColor: colors.outline,
           },
         ]}
       >
-        <Animated.View style={[styles.thumb, { borderRadius: shape.full, backgroundColor: value ? colors.onPrimary : colors.outline }, thumb]}>
-          {value ? <MaterialIcons name="check" size={16} color={colors.primary} /> : null}
+        <Animated.View style={[styles.thumb, { borderRadius: shape.full, backgroundColor: value ? colors.surfaceContainerLowest : colors.outline, borderWidth: value ? 1.5 : 0, borderColor: colors.outline }, thumb]}>
+          {value ? <MaterialIcons name="check" size={16} color={colors.onSurface} /> : null}
         </Animated.View>
       </View>
     </Pressable>

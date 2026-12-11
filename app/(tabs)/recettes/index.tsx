@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { useTheme } from '../../../ThemeProvider';
 import { Recipe } from '../../../data/model';
 import { useCatalog } from '../../../features/catalog/CatalogProvider';
-import { RecipeCard } from '../../../components/ui/RecipeCard';
+import { RecipePolaroid } from '../../../components/ui/RecipePolaroid';
 import { Chip } from '../../../components/ui/Chip';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Fab } from '../../../components/ui/Fab';
@@ -15,6 +15,7 @@ import { useSnackbarAnchor } from '../../../components/ui/Snackbar';
 import { TopAppBar } from '../../../components/ui/TopAppBar';
 import { OfflineBanner } from '../../../components/ui/OfflineBanner';
 import { applyForced, retry, useForcedState } from '../../../features/dev/forcedState';
+import { GridPaper } from '../../../components/ui/GridPaper';
 
 const FILTERS: { id: string; label: string }[] = [
   { id: 'toutes', label: 'Toutes' },
@@ -55,7 +56,8 @@ export default function RecipesScreen() {
   const header = (
     <View style={{ gap: spacing[4], paddingHorizontal: spacing[3], paddingBottom: spacing[4] }}>
       <TopAppBar
-        title="Recettes"
+        title="Mes recettes,"
+        accent="à piocher."
         subtitle={hasList ? `${shown.length} recettes${mine ? ` · ${mine} à toi` : ''}` : undefined}
         actions={[{ icon: 'travel-explore', label: 'Découvrir des recettes', onPress: () => router.push('/recettes/decouvrir') }]}
       />
@@ -117,7 +119,9 @@ export default function RecipesScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingBottom: size.fab + spacing[8] }}
-        ItemSeparatorComponent={() => <View style={{ height: spacing[2] }} />}
+        numColumns={2}
+        columnWrapperStyle={{ gap: spacing[4], paddingHorizontal: spacing[4] }}
+        ItemSeparatorComponent={() => <View style={{ height: spacing[6] }} />}
         onScroll={(e) => {
           const y = e.nativeEvent.contentOffset.y;
           if (y > 24 && isExtended) {
@@ -142,9 +146,7 @@ export default function RecipesScreen() {
           />
         }
         renderItem={({ item, index }) => (
-          <View style={{ paddingHorizontal: spacing[3] }}>
-            <RecipeCard recipe={item} cost={portionCost(item)} index={index} onPress={() => router.push(`/recipe/${item.id}`)} />
-          </View>
+          <RecipePolaroid recipe={item} cost={portionCost(item)} index={index} onPress={() => router.push(`/recipe/${item.id}`)} />
         )}
       />
     );
@@ -152,6 +154,7 @@ export default function RecipesScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={['top']}>
+      <GridPaper />
       {body}
       {hasList ? (
         <Fab

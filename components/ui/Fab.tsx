@@ -16,7 +16,7 @@ type Props = {
 
 // Bouton flottant étendu (mi-fab) : tertiary, shape.lg ; il arrive en tournant, rétrécit à la pression.
 export function Fab({ label, icon, onPress, tucked = false, style }: Props) {
-  const { colors, type, shape, size, spacing, elevation } = useTheme();
+  const { colors, type, shape, size, spacing, elevation, fonts } = useTheme();
   const reduced = useReduceMotion();
   const [width, setWidth] = useState(0);
   const enter = useSharedValue(0);
@@ -59,13 +59,22 @@ export function Fab({ label, icon, onPress, tucked = false, style }: Props) {
           style={[
             styles.fab,
             elevation.level2,
-            { gap: spacing[3], height: size.fab, minWidth: size.fab, paddingLeft: spacing[4], paddingRight: spacing[5], backgroundColor: colors.tertiary },
+            {
+              gap: spacing[2],
+              height: size.fab,
+              minWidth: size.fab,
+              paddingLeft: spacing[4],
+              paddingRight: spacing[5],
+              backgroundColor: colors.orange,
+              borderWidth: 1.5,
+              borderColor: colors.outline,
+            },
             radius,
           ]}
         >
-          <MaterialIcons name={icon} size={24} color={colors.onTertiary} />
+          <MaterialIcons name={icon} size={24} color={INK} />
           <Animated.View style={labelStyle}>
-            <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[type.titleMedium, { color: colors.onTertiary }]}>
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={[type.titleMedium, { color: INK, fontFamily: fonts.bodyBold }]}>
               {label}
             </Text>
           </Animated.View>
@@ -74,6 +83,8 @@ export function Fab({ label, icon, onPress, tucked = false, style }: Props) {
     </Animated.View>
   );
 }
+
+const INK = '#1A1714'; // encre sur l'orange, en clair comme en sombre
 
 const styles = StyleSheet.create({
   host: { position: 'absolute' },

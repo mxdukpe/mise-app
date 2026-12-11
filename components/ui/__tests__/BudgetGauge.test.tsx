@@ -5,9 +5,10 @@ import { renderWithTheme } from '../../../test-utils';
 import { BudgetGauge } from '../BudgetGauge';
 
 describe('BudgetGauge', () => {
-  it('sous 85 % du budget : ce qu’il reste', async () => {
+  it('sous 85 % du budget : ce qu’il reste, en gros sur le ticket', async () => {
     await renderWithTheme(<BudgetGauge spent={12.12} budget={40} />);
-    expect(screen.getByText(/Il te reste 27,88/)).toBeOnTheScreen();
+    expect(screen.getByText('IL TE RESTE')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Il te reste 27,88 €')).toHaveTextContent('27,88 €');
   });
 
   it('entre 85 et 100 % : alerte « presque au budget »', async () => {

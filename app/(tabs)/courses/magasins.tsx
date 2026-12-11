@@ -24,6 +24,7 @@ import { StoreCard } from '../../../components/ui/StoreCard';
 import { TextField } from '../../../components/ui/TextField';
 import { BODY_SCALE, TopAppBar } from '../../../components/ui/TopAppBar';
 import { StoreMap } from '../../../components/StoreMap';
+import { GridPaper } from '../../../components/ui/GridPaper';
 
 type Status = 'checking' | 'ask' | 'city' | 'loading' | 'ready' | 'error';
 type Search = { center: Point; city: string | null; stores: NearStore[] };
@@ -292,9 +293,11 @@ export default function MagasinsScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.surface }]}>
+      <GridPaper />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing[3], paddingBottom: spacing[8], gap: spacing[4] }}>
         <TopAppBar
-          title="Magasins proches"
+          title="Magasins,"
+          accent="tout près."
           subtitle={subtitle}
           onBack={() => router.back()}
           actions={view === 'ready' ? [{ icon: listOnly ? 'map' : 'list', label: listOnly ? 'Afficher la carte' : 'Afficher en liste', onPress: () => setListOnly((v) => !v) }] : []}

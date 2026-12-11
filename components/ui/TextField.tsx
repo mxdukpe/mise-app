@@ -15,7 +15,7 @@ type Props = {
   suffix?: string; // « € », « min », unité
   support?: string; // texte d'aide sous le champ
   error?: string | null; // remplace l'aide, en error, avec une icône
-  large?: boolean; // grand chiffre en Fraunces (prix en rayon)
+  large?: boolean; // grand chiffre (prix en rayon)
   multiline?: boolean;
   keyboardType?: KeyboardTypeOptions;
   autoFocus?: boolean;
@@ -68,19 +68,19 @@ export function TextField({
   const line = error ? colors.error : focused ? colors.primary : colors.outline;
   return (
     <View style={{ gap: spacing[1] }}>
-      <Text style={[type.labelLarge, { color: colors.onSurface }]}>{label}</Text>
+      <Text style={[type.labelMedium, styles.upper, { color: colors.onSurfaceVariant }]}>{label}</Text>
       <Animated.View
         style={[
           styles.box,
           {
-            minHeight: 56,
+            minHeight: 52,
             gap: spacing[2],
             paddingHorizontal: spacing[4],
             paddingVertical: multiline ? spacing[3] : 0,
-            borderTopLeftRadius: shape.md,
-            borderTopRightRadius: shape.md,
-            backgroundColor: colors.surfaceContainerHigh,
-            borderBottomColor: line,
+            borderRadius: shape.lg,
+            backgroundColor: colors.surfaceContainerLowest,
+            borderColor: line,
+            borderWidth: focused || error ? 2 : 1.5,
           },
           shakeStyle,
         ]}
@@ -117,7 +117,7 @@ export function TextField({
             onPress={() => setRevealed((v) => !v)}
           />
         ) : null}
-        {suffix ? <Text style={[type.headlineSmall, { color: colors.onSurfaceVariant }]}>{suffix}</Text> : null}
+        {suffix ? <Text style={[type.mono, { color: colors.onSurfaceVariant }]}>{suffix}</Text> : null}
       </Animated.View>
       {error ? (
         <View style={[styles.support, { gap: spacing[1] }]} accessibilityLiveRegion="polite">
@@ -132,7 +132,8 @@ export function TextField({
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 2 },
+  box: { flexDirection: 'row', alignItems: 'center' },
+  upper: { textTransform: 'uppercase' },
   input: { flex: 1, minWidth: 0, paddingVertical: 0 },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   support: { flexDirection: 'row', alignItems: 'center' },

@@ -10,23 +10,23 @@ import { discoverService } from '../../../services/discover';
 import { useCatalog } from '../../../features/catalog/CatalogProvider';
 import { Button } from '../../../components/ui/Button';
 import { Chip } from '../../../components/ui/Chip';
-import { ExpressiveShape } from '../../../components/ui/ExpressiveShape';
-import { RecipeCard } from '../../../components/ui/RecipeCard';
+import { RecipePolaroid } from '../../../components/ui/RecipePolaroid';
+import { RecipeThumb } from '../../../components/ui/RecipeThumb';
 import { SearchBar } from '../../../components/ui/SearchBar';
 import { TITLE_SCALE, TopAppBar } from '../../../components/ui/TopAppBar';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { LoadingIndicator } from '../../../components/ui/LoadingIndicator';
 import { OfflineBanner } from '../../../components/ui/OfflineBanner';
 import { applyForced, retry, useForcedState } from '../../../features/dev/forcedState';
+import { GridPaper } from '../../../components/ui/GridPaper';
 
-const CLOVER = 150;
 const CHEAP = 2; // « Moins de 2 € » la portion
 const QUICK = 30; // « Moins de 30 min »
 
 // Version de transition (lot 0) : idées servies par services/discover.ts (exemples du prototype en attendant l'API).
 // La mise en page fidèle à 15, avec la recherche validée au clavier et son chargement, arrive au lot 2.
 export default function DecouvrirScreen() {
-  const { colors, type, shape, spacing } = useTheme();
+  const { colors, type, shape, spacing, elevation } = useTheme();
   const router = useRouter();
   const { inLibrary, saveRecipe, showIdeas, portionCost, ingredients, addIngredients } = useCatalog();
   // Ingrédients du téléphone, lus au moment de la recherche sans la relancer à chaque ajout.
@@ -82,9 +82,11 @@ export default function DecouvrirScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
+      <GridPaper />
       <ScrollView contentContainerStyle={{ paddingHorizontal: spacing[3], paddingBottom: spacing[8], gap: spacing[4] }}>
         <TopAppBar
-          title="Découvrir"
+          title="Découvrir,"
+          accent="de quoi piocher."
           subtitle="De vraies recettes, prêtes à ajouter"
           onBack={() => router.back()}
         />
@@ -102,31 +104,29 @@ export default function DecouvrirScreen() {
         </ScrollView>
 
         {view === 'ready' && featured ? (
-          <View style={[styles.featured, { backgroundColor: colors.secondaryContainer, borderRadius: shape.xl, padding: spacing[5], gap: spacing[2] }]}>
-            <View style={styles.clover} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <ExpressiveShape name="clover" size={CLOVER} color={colors.secondary} />
+          <View style={[styles.featured, elevation.level2, { backgroundColor: colors.secondaryContainer, borderColor: colors.outline, borderRadius: shape.lgPlus, padding: spacing[3], gap: spacing[3] }]}>
+            <View style={[styles.polaroid, { borderColor: colors.outlineVariant, backgroundColor: colors.surfaceContainerLowest }]}>
+              <RecipeThumb recipe={featured} width={104} height={104} radius={3} />
             </View>
-            <Text style={[type.labelMedium, { color: colors.onSecondaryContainer, textTransform: 'uppercase' }]}>Idée du jour</Text>
-            <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineMedium, styles.featuredTitle, { color: colors.onSecondaryContainer }]}>
-              {featured.name}
-            </Text>
-            <Text style={[type.bodyMedium, { color: colors.onSecondaryContainer }]}>
-              {featured.time} min · {featured.servings} pers. · ≈ {euro(portionCost(featured))} / portion
-            </Text>
-            <View style={[styles.row, { gap: spacing[2], marginTop: spacing[1] }]}>
-              {inLibrary(featured.id) ? (
-                <View style={[styles.row, { gap: spacing[1], minHeight: spacing[8] }]}>
-                  <MaterialIcons name="check" size={18} color={colors.onSecondaryContainer} />
-                  <Text style={[type.labelLarge, { color: colors.onSecondaryContainer }]}>Dans tes recettes</Text>
-                </View>
-              ) : (
-                <Button
-                  label="Ajouter à mes recettes"
-                  icon="add"
-                  onPress={() => handleImport(featured)}
-                />
-              )}
-              <Button label="Voir" variant="text" onPress={() => router.push(`/recipe/${featured.id}`)} />
+            <View style={{ flex: 1, gap: spacing[1] }}>
+              <Text style={[type.labelMedium, { color: INK, textTransform: 'uppercase' }]}>Idée du jour</Text>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineSmall, { color: INK }]}>
+                {featured.name}
+              </Text>
+              <Text style={[type.monoSmall, { color: INK }]}>
+                {featured.time} min · ≈ {euro(portionCost(featured))} / portion
+              </Text>
+              <View style={[styles.row, { gap: spacing[2], marginTop: spacing[1], flexWrap: 'wrap' }]}>
+                {inLibrary(featured.id) ? (
+                  <View style={[styles.row, { gap: spacing[1], minHeight: spacing[8] }]}>
+                    <MaterialIcons name="check" size={18} color={INK} />
+                    <Text style={[type.labelLarge, { color: INK }]}>Dans tes recettes</Text>
+                  </View>
+                ) : (
+                  <Button label="Ajouter" icon="add" onPress={() => handleImport(featured)} />
+                )}
+                <Button label="Voir" variant="text" onPress={() => router.push(`/recipe/${featured.id}`)} />
+              </View>
             </View>
           </View>
         ) : null}
@@ -161,9 +161,11 @@ export default function DecouvrirScreen() {
             }}
           />
         ) : (
-          <View style={{ gap: spacing[2] }}>
+          <View style={[styles.grid, { rowGap: spacing[6], columnGap: spacing[4], paddingTop: spacing[2] }]}>
             {rest.map((r, i) => (
-              <RecipeCard key={r.id} recipe={r} cost={portionCost(r)} index={i} onPress={() => router.push(`/recipe/${r.id}`)} />
+              <View key={r.id} style={styles.cell}>
+                <RecipePolaroid recipe={r} cost={portionCost(r)} index={i} onPress={() => router.push(`/recipe/${r.id}`)} />
+              </View>
             ))}
           </View>
         )}
@@ -172,11 +174,14 @@ export default function DecouvrirScreen() {
   );
 }
 
+const INK = '#1A1714'; // texte sur la carte pêche, en clair comme en sombre
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  featured: { overflow: 'hidden' },
-  featuredTitle: { maxWidth: 220 },
-  clover: { position: 'absolute', right: -24, top: -20 },
+  featured: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5 },
+  polaroid: { padding: 5, borderWidth: 1, borderRadius: 6, transform: [{ rotate: '-3deg' }] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { width: '47%', flexGrow: 1 },
   row: { flexDirection: 'row', alignItems: 'center' },
   centerBox: { alignItems: 'center' },
 });

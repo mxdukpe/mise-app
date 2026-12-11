@@ -8,13 +8,14 @@ import { CredentialErrors, PASSWORD_MIN, checkCredentials } from '../features/au
 import { isSupabaseConfigured } from '../services/supabase';
 import { Button } from '../components/ui/Button';
 import { ButtonGroup } from '../components/ui/ButtonGroup';
-import { ExpressiveShape } from '../components/ui/ExpressiveShape';
+import { StickerCollage } from '../components/ui/StickerCollage';
 import { TextField } from '../components/ui/TextField';
 import { BODY_SCALE, TITLE_SCALE } from '../components/ui/TopAppBar';
+import { GridPaper } from '../components/ui/GridPaper';
 
 type Mode = 'signup' | 'signin';
 const MODES: { value: Mode; label: string }[] = [
-  { value: 'signup', label: 'Créer un compte' },
+  { value: 'signup', label: 'Nouveau compte' },
   { value: 'signin', label: 'J’ai un compte' },
 ];
 
@@ -53,19 +54,16 @@ export default function ConnexionScreen() {
 
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.surface }]}>
+      <GridPaper />
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, { paddingHorizontal: spacing[6], paddingBottom: spacing[8], gap: spacing[5] }]}>
-          <View style={[styles.art, { marginRight: -spacing[6] }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <ExpressiveShape name="flower" size={120} tone="strong" spin={30} />
-            <View style={styles.cookie}>
-              <ExpressiveShape name="cookie" size={64} color={colors.warningContainer} />
-            </View>
-          </View>
+          <StickerCollage compact />
 
           <View style={{ gap: spacing[2] }}>
             <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.upper, { color: colors.onSurfaceVariant }]}>Mise</Text>
             <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineLarge, { color: colors.onSurface }]}>
-              {mode === 'signup' ? 'Crée ton compte' : 'Te revoilà'}
+              {mode === 'signup' ? 'Crée ton compte,' : 'Te revoilà,'}
+              <Text style={[type.accent, { color: colors.onSurface, fontSize: 34, lineHeight: 38 }]}>{mode === 'signup' ? '\nc’est parti.' : '\non s’y remet ?'}</Text>
             </Text>
             <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyLarge, { color: colors.onSurfaceVariant }]}>
               Ton compte garde tes recettes, ton planning et tes prix, même si tu changes de téléphone.

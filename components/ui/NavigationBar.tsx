@@ -10,14 +10,15 @@ export type NavigationItem = { name: string; label: string; icon: IconName };
 
 type Props = BottomTabBarProps & { items: NavigationItem[] };
 
-// Barre de navigation (mi-nav) branchée sur les onglets d'Expo Router : 64 + zone de sécurité, surfaceContainer,
-// indicateur pilule secondaryContainer de 56 × 32 qui s'élargit en ressort, pastille error pour `tabBarBadge`.
+// Dock du carnet branché sur les onglets d'Expo Router : une capsule encre centrée en bas ; l'onglet actif est une
+// pilule pêche avec son nom, les autres n'ont que leur icône (nom lu par VoiceOver). Pastille orange pour `tabBarBadge`.
 export function NavigationBar({ state, descriptors, emitter, navigateToTab, insets, items }: Props) {
-  const { colors, size } = useTheme();
+  const { colors, size, spacing } = useTheme();
   return (
+    <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, spacing[3]), paddingTop: spacing[2], backgroundColor: colors.surface }]}>
     <View
       accessibilityRole="tablist"
-      style={[styles.bar, { height: size.navBar + insets.bottom, paddingBottom: insets.bottom, backgroundColor: colors.surfaceContainer }]}
+      style={[styles.bar, { height: size.navBar - 4, backgroundColor: colors.inverseSurface, gap: spacing[1], paddingHorizontal: spacing[2] }]}
     >
       {state.routes.map((route, index) => {
         const item = items.find((i) => i.name === route.name);
@@ -40,23 +41,20 @@ export function NavigationBar({ state, descriptors, emitter, navigateToTab, inse
         );
       })}
     </View>
+    </View>
   );
 }
 
 type ItemProps = { item: NavigationItem; focused: boolean; badge?: number | string; onPress: () => void; onLongPress: () => void };
 
 function NavItem({ item, focused, badge, onPress, onLongPress }: ItemProps) {
-  const { colors, type, shape, size, spacing } = useTheme();
+  const { colors, type, size, spacing, fonts } = useTheme();
   const reduced = useReduceMotion();
   const active = useSharedValue(focused ? 1 : 0);
   useEffect(() => {
     active.value = withSpring(focused ? 1 : 0, springFor(reduced, 'spatialFast'));
   }, [focused, reduced, active]);
-  const indicator = useAnimatedStyle(() => ({
-    opacity: active.value,
-    transform: reduced ? [] : [{ scaleX: 0.4 + 0.6 * active.value }],
-  }));
-  const fg = focused ? colors.onSecondaryContainer : colors.onSurfaceVariant;
+  const pop = useAnimatedStyle(() => ({ transform: reduced ? [] : [{ scale: 0.9 + 0.1 * active.value }] }));
   const spokenBadge = badge !== undefined ? `, ${badge} ${Number(badge) > 1 ? 'articles restants' : 'article restant'}` : '';
 
   return (
@@ -66,19 +64,26 @@ function NavItem({ item, focused, badge, onPress, onLongPress }: ItemProps) {
       accessibilityState={{ selected: focused }}
       onPress={onPress}
       onLongPress={onLongPress}
-      style={[styles.item, { gap: spacing[1], minHeight: size.tapMin }]}
+      style={[styles.item, { minWidth: size.tapMin, minHeight: size.tapMin }]}
     >
-      <View style={[styles.center, { width: size.navIndicatorW, height: size.navIndicatorH }]}>
-        <Animated.View style={[StyleSheet.absoluteFill, { borderRadius: shape.full, backgroundColor: colors.secondaryContainer }, indicator]} />
-        <MaterialIcons name={item.icon} size={24} color={fg} />
-        {badge !== undefined ? <Badge value={badge} /> : null}
-      </View>
-      <Text maxFontSizeMultiplier={1.3} style={[type.labelMedium, styles.label, { color: focused ? colors.onSurface : colors.onSurfaceVariant }]}>
-        {item.label}
-      </Text>
+      {focused ? (
+        <Animated.View style={[styles.pill, { gap: spacing[1], paddingHorizontal: spacing[3], backgroundColor: colors.peche }, pop]}>
+          <MaterialIcons name={item.icon} size={20} color={INK} />
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[type.labelLarge, { color: INK, fontFamily: fonts.bodyBold }]}>
+            {item.label}
+          </Text>
+        </Animated.View>
+      ) : (
+        <View style={[styles.center, { width: size.tapMin, height: size.tapMin }]}>
+          <MaterialIcons name={item.icon} size={24} color={colors.inverseOnSurface} />
+          {badge !== undefined ? <Badge value={badge} /> : null}
+        </View>
+      )}
     </Pressable>
   );
 }
+
+const INK = '#1A1714'; // texte et icône sur la pilule pêche, en clair comme en sombre
 
 // Pastille du nombre d'articles : elle apparaît en ressort (fondu en mouvement réduit).
 function Badge({ value }: { value: number | string }) {
@@ -90,8 +95,8 @@ function Badge({ value }: { value: number | string }) {
   }, [pop, reduced]);
   const style = useAnimatedStyle(() => (reduced ? { opacity: pop.value } : { transform: [{ scale: pop.value }] }));
   return (
-    <Animated.View style={[styles.badge, { borderRadius: shape.full, backgroundColor: colors.error }, style]}>
-      <Text maxFontSizeMultiplier={1} style={[type.labelSmall, styles.badgeText, { color: colors.onError }]}>
+    <Animated.View style={[styles.badge, { borderRadius: shape.full, backgroundColor: colors.orange }, style]}>
+      <Text maxFontSizeMultiplier={1} style={[type.labelSmall, styles.badgeText, { color: INK }]}>
         {value}
       </Text>
     </Animated.View>
@@ -99,10 +104,11 @@ function Badge({ value }: { value: number | string }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row' },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  wrap: { alignItems: 'center' },
+  bar: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, maxWidth: '100%' },
+  item: { alignItems: 'center', justifyContent: 'center' },
+  pill: { flexDirection: 'row', alignItems: 'center', height: 44, borderRadius: 22 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  label: { letterSpacing: 0.24 },
-  badge: { position: 'absolute', top: -2, left: 32, minWidth: 16, height: 16, paddingHorizontal: 4, justifyContent: 'center' },
+  badge: { position: 'absolute', top: 2, right: 0, minWidth: 18, height: 18, paddingHorizontal: 4, justifyContent: 'center' },
   badgeText: { textAlign: 'center', letterSpacing: 0 },
 });

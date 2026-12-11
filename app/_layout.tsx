@@ -5,13 +5,10 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useFonts, Fraunces_500Medium, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
-import {
-  HankenGrotesk_400Regular,
-  HankenGrotesk_500Medium,
-  HankenGrotesk_600SemiBold,
-  HankenGrotesk_700Bold,
-} from '@expo-google-fonts/hanken-grotesk';
+import { useFonts, Sora_400Regular, Sora_500Medium, Sora_600SemiBold, Sora_700Bold, Sora_800ExtraBold } from '@expo-google-fonts/sora';
+import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif';
+import { IBMPlexMono_500Medium, IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono';
+import { Caveat_700Bold } from '@expo-google-fonts/caveat';
 import { ThemeProvider, useTheme } from '../ThemeProvider';
 import { DATABASE_NAME, migrate } from '../db/schema';
 import { SettingsProvider, useSettings } from '../features/settings/SettingsProvider';
@@ -25,12 +22,15 @@ import { Reminders } from '../features/notifications/Reminders';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
-    Fraunces_500Medium,
-    Fraunces_600SemiBold,
-    HankenGrotesk_400Regular,
-    HankenGrotesk_500Medium,
-    HankenGrotesk_600SemiBold,
-    HankenGrotesk_700Bold,
+    Sora_400Regular,
+    Sora_500Medium,
+    Sora_600SemiBold,
+    Sora_700Bold,
+    Sora_800ExtraBold,
+    InstrumentSerif_400Regular_Italic,
+    IBMPlexMono_500Medium,
+    IBMPlexMono_600SemiBold,
+    Caveat_700Bold,
   });
   if (!loaded) return null;
 

@@ -17,6 +17,7 @@ import { WeekChart } from '../components/WeekChart';
 import { OfflineBanner } from '../components/ui/OfflineBanner';
 import { LoadingIndicator } from '../components/ui/LoadingIndicator';
 import { applyForced, retry, useForcedState } from '../features/dev/forcedState';
+import { GridPaper } from '../components/ui/GridPaper';
 
 const SUN = 150;
 const MEAL_BLOCK = 12;
@@ -52,7 +53,8 @@ export default function BilanScreen() {
   if (view !== 'ready') {
     return (
       <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
-        <TopAppBar title="Bilan" subtitle={`Semaine du ${weekRange(monday)}`} onBack={() => router.back()} />
+        <GridPaper />
+        <TopAppBar title="Ta semaine" accent="en chiffres." subtitle={`Semaine du ${weekRange(monday)}`} onBack={() => router.back()} />
         <OfflineBanner style={{ marginHorizontal: spacing[4] }} />
         <View style={styles.emptyWrap}>
           {view === 'loading' ? (
@@ -78,7 +80,8 @@ export default function BilanScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
-      <TopAppBar title="Bilan" subtitle={`Semaine du ${weekRange(monday)}`} onBack={() => router.back()} />
+      <GridPaper />
+      <TopAppBar title="Ta semaine" accent="en chiffres." subtitle={`Semaine du ${weekRange(monday)}`} onBack={() => router.back()} />
       <OfflineBanner style={{ marginHorizontal: spacing[4] }} />
 
       <ScrollView contentContainerStyle={[styles.scroll, { padding: spacing[4], gap: spacing[4], paddingBottom: spacing[8] }]}>

@@ -13,14 +13,14 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-const HEIGHT = 32;
+const HEIGHT = 34;
 
-// Chip de filtre (mi-chip) : shape.sm, contour outline ; sélectionnée en secondaryContainer avec une coche.
+// Puce de filtre, style sticker : texte mono, trait à l'encre ; choisie, elle passe en pêche avec une coche.
 export function Chip({ label, selected, onPress, icon, accessibilityLabel }: Props) {
-  const { colors, type, shape, size, spacing } = useTheme();
-  const press = usePressShape(shape.sm, shape.md, 1);
+  const { colors, type, shape, size, spacing, fonts } = useTheme();
+  const press = usePressShape(shape.full, shape.md, 1);
   const lead = selected ? 'check' : icon;
-  const fg = selected ? colors.onSecondaryContainer : colors.onSurfaceVariant;
+  const fg = selected ? colors.onSecondaryContainer : colors.onSurface;
   return (
     <AnimatedPressable
       accessibilityRole="togglebutton"
@@ -34,17 +34,17 @@ export function Chip({ label, selected, onPress, icon, accessibilityLabel }: Pro
         styles.chip,
         {
           minHeight: HEIGHT,
-          gap: spacing[2],
-          paddingLeft: lead ? spacing[2] : spacing[4],
-          paddingRight: spacing[4],
-          backgroundColor: selected ? colors.secondaryContainer : 'transparent',
-          borderColor: selected ? 'transparent' : colors.outline,
+          gap: spacing[1],
+          paddingLeft: lead ? spacing[2] : spacing[3],
+          paddingRight: spacing[3],
+          backgroundColor: selected ? colors.secondaryContainer : colors.surfaceContainerLowest,
+          borderColor: colors.outline,
         },
         press.style,
       ]}
     >
       {lead ? <MaterialIcons name={lead} size={18} color={fg} /> : null}
-      <Text maxFontSizeMultiplier={CONTROL_SCALE} numberOfLines={1} style={[type.labelLarge, { color: fg }]}>
+      <Text maxFontSizeMultiplier={CONTROL_SCALE} numberOfLines={1} style={[type.mono, { color: fg, fontFamily: selected ? fonts.monoBold : fonts.mono }]}>
         {label}
       </Text>
     </AnimatedPressable>
@@ -52,5 +52,5 @@ export function Chip({ label, selected, onPress, icon, accessibilityLabel }: Pro
 }
 
 const styles = StyleSheet.create({
-  chip: { flexDirection: 'row', borderWidth: 1, alignItems: 'center', flexShrink: 0 },
+  chip: { flexDirection: 'row', borderWidth: 1.5, borderRadius: 999, alignItems: 'center', flexShrink: 0 },
 });

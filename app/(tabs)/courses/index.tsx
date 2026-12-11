@@ -20,13 +20,15 @@ import { ShoppingItem } from '../../../components/ui/ShoppingItem';
 import { useSnackbarAnchor } from '../../../components/ui/Snackbar';
 import { BODY_SCALE, TITLE_SCALE, TopAppBar } from '../../../components/ui/TopAppBar';
 import { WavyProgress } from '../../../components/ui/WavyProgress';
+import { Receipt } from '../../../components/ui/Receipt';
 import { useCountUp } from '../../../components/ui/motion';
 import { PriceSheet } from '../../../components/sheets/PriceSheet';
 import { OfflineBanner } from '../../../components/ui/OfflineBanner';
 import { applyForced, retry, useForcedState } from '../../../features/dev/forcedState';
+import { GridPaper } from '../../../components/ui/GridPaper';
 
 export default function CoursesScreen() {
-  const { colors, type, shape, spacing, elevation, size } = useTheme();
+  const { colors, type, spacing, size } = useTheme();
   // La snackbar s'affiche au-dessus de la barre de navigation, comme dans le prototype.
   useSnackbarAnchor(size.navBar);
   const router = useRouter();
@@ -83,21 +85,22 @@ export default function CoursesScreen() {
             onChange={(currentStore) => update((s) => ({ ...s, currentStore }))}
           />
         ) : null}
-        <View style={[elevation.level1, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[2] }]}>
+        <Receipt>
           <View style={styles.between}>
-            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Total estimé chez {STORES[store]}</Text>
-            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, styles.num, { color: colors.onSurfaceVariant }]}>
-              {done} / {items.length} dans le panier
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.mono, { color: colors.onSurface }]}>TOTAL · {STORES[store].toUpperCase()}</Text>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.mono, styles.num, { color: colors.onSurfaceVariant }]}>
+              {done}/{items.length} au panier
             </Text>
           </View>
+          <View style={[styles.dash, { borderColor: colors.outline, marginVertical: spacing[1] }]} />
           <Text maxFontSizeMultiplier={TITLE_SCALE} style={[type.displaySmall, styles.num, { color: colors.onSurface }]}>{euro(total)}</Text>
           <WavyProgress value={done / items.length} label="Articles dans le panier" />
           {isEstimated(store) ? (
-            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodySmall, { color: colors.onSurfaceVariant }]}>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.monoSmall, { color: colors.onSurfaceVariant }]}>
               Prix estimés d’après {STORES[ESTIMATED_FROM[store]!]} : corrige-les en rayon, Mise s’en souviendra.
             </Text>
           ) : null}
-        </View>
+        </Receipt>
         {shopping.groups.map((group) => (
           <View key={group.aisle} style={{ gap: spacing[2] }}>
             <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.upper, { color: colors.onSurfaceVariant, paddingHorizontal: spacing[1] }]}>
@@ -126,10 +129,12 @@ export default function CoursesScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.surface }]}>
+      <GridPaper />
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing[3], paddingBottom: spacing[8], gap: spacing[4] }}>
         <TopAppBar
           overline={overline}
-          title="Courses"
+          title="Courses,"
+          accent="rayon par rayon."
           actions={[
             { icon: 'near-me', label: 'Magasins proches', onPress: () => router.push('/courses/magasins') },
             ...(view === 'ready' ? [{ icon: 'ios-share' as const, label: 'Partager la liste', onPress: share }] : []),
@@ -144,6 +149,7 @@ export default function CoursesScreen() {
 }
 
 const styles = StyleSheet.create({
+  dash: { borderTopWidth: 1.5, borderStyle: 'dashed', height: 0 },
   flex: { flex: 1 },
   center: { alignItems: 'center' },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap' },

@@ -4,7 +4,7 @@ import { useTheme } from '../../ThemeProvider';
 import { IconButton } from './IconButton';
 import { IconName } from './motion';
 
-// Les grands titres en Fraunces grossissent avec le réglage de taille de texte, jusqu'à ×1,5 : au-delà,
+// Les grands titres grossissent avec le réglage de taille de texte, jusqu'à ×1,5 : au-delà,
 // un mot comme « semaine » ne tient plus sur une ligne et iOS le coupe en deux.
 export const TITLE_SCALE = 1.5;
 
@@ -21,31 +21,41 @@ export type TopAppBarAction = { icon: IconName; label: string; onPress: () => vo
 
 type Props = {
   title: string;
-  overline?: string; // surtitre tertiary en capitales (dates de la semaine)
+  accent?: string; // seconde moitié du titre, en serif italique : « Ta semaine, » + « à table. »
+  overline?: string; // surtitre en mono capitales (dates de la semaine)
   subtitle?: string;
   onBack?: () => void;
   backLabel?: string;
   actions?: TopAppBarAction[];
 };
 
-// Barre d'application large (mi-appbar) : retour et actions en icônes, puis surtitre, titre headlineLarge et sous-titre.
-// Le titre est le titre de l'écran pour VoiceOver.
-export function TopAppBar({ title, overline, subtitle, onBack, backLabel = 'Retour', actions = [] }: Props) {
+// En-tête du carnet : retour et actions en boutons ronds, puis surtitre mono, titre coupé en deux (Sora très gras,
+// puis serif italique) et sous-titre. Le titre entier est le titre de l'écran pour VoiceOver.
+export function TopAppBar({ title, accent, overline, subtitle, onBack, backLabel = 'Retour', actions = [] }: Props) {
   const { colors, type, spacing, size } = useTheme();
+  const hasBar = !!onBack || actions.length > 0;
   return (
     <View style={{ gap: spacing[2], paddingTop: spacing[2], paddingBottom: spacing[3], paddingHorizontal: spacing[1] }}>
-      <View style={[styles.row, { minHeight: size.tapMin }]}>
-        {onBack ? <IconButton icon="arrow-back" label={backLabel} onPress={onBack} /> : <View style={{ minWidth: size.tapMin }} />}
-        <View style={[styles.row, { gap: spacing[1] }]}>
-          {actions.map((a) => (
-            <IconButton key={a.label} icon={a.icon} label={a.label} onPress={a.onPress} />
-          ))}
+      {hasBar ? (
+        <View style={[styles.row, { minHeight: size.tapMin }]}>
+          {onBack ? <IconButton icon="arrow-back" label={backLabel} variant="tonal" onPress={onBack} /> : <View style={{ minWidth: size.tapMin }} />}
+          <View style={[styles.row, { gap: spacing[2] }]}>
+            {actions.map((a) => (
+              <IconButton key={a.label} icon={a.icon} label={a.label} variant="tonal" onPress={a.onPress} />
+            ))}
+          </View>
         </View>
-      </View>
-      <View style={{ paddingHorizontal: spacing[3], gap: 2 }}>
-        {overline ? <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.overline, { color: colors.tertiary }]}>{overline}</Text> : null}
-        <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineLarge, { color: colors.onSurface }]}>
+      ) : null}
+      <View style={{ paddingHorizontal: spacing[2], gap: 2 }}>
+        {overline ? <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.overline, { color: colors.onSurfaceVariant }]}>{overline}</Text> : null}
+        <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.displaySmall, { color: colors.onSurface }]}>
           {title}
+          {accent ? (
+            <Text style={[type.accent, { color: colors.onSurface }]}>
+              {'\n'}
+              {accent}
+            </Text>
+          ) : null}
         </Text>
         {subtitle ? <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>{subtitle}</Text> : null}
       </View>

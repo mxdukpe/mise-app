@@ -74,16 +74,19 @@ export function Sheet({ visible, onClose, onDismissed, eyebrow, title, children 
               paddingBottom: spacing[6] + insets.bottom,
               borderTopLeftRadius: shape.xl,
               borderTopRightRadius: shape.xl,
-              backgroundColor: colors.surfaceContainer,
+              backgroundColor: colors.surface,
+              borderWidth: 1.5,
+              borderBottomWidth: 0,
+              borderColor: colors.outline,
             },
             panel,
           ]}
         >
-          <View style={[styles.handle, { marginTop: spacing[2], marginBottom: spacing[1], borderRadius: shape.full, backgroundColor: colors.onSurfaceVariant }]} />
+          <View style={[styles.handle, { marginTop: spacing[2], marginBottom: spacing[1], borderRadius: shape.full, backgroundColor: colors.onSurface }]} />
           <View style={[styles.head, { gap: spacing[3], marginBottom: spacing[4] }]}>
             <View style={styles.titles}>
               {eyebrow ? <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.eyebrow, { color: colors.onSurfaceVariant }]}>{eyebrow}</Text> : null}
-              <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineSmall, { color: colors.onSurface }]}>
+              <Text accessibilityRole="header" maxFontSizeMultiplier={TITLE_SCALE} style={[type.headlineMedium, { color: colors.onSurface }]}>
                 {title}
               </Text>
             </View>
@@ -101,7 +104,7 @@ export function Sheet({ visible, onClose, onDismissed, eyebrow, title, children 
 
 const styles = StyleSheet.create({
   dock: { flex: 1, justifyContent: 'flex-end' },
-  handle: { alignSelf: 'center', width: 32, height: 4, opacity: 0.4 },
+  handle: { alignSelf: 'center', width: 40, height: 5, opacity: 0.3 },
   head: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   titles: { flex: 1, minWidth: 0 },
   eyebrow: { textTransform: 'uppercase' },

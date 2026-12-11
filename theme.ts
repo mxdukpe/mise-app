@@ -1,80 +1,98 @@
-// Thèmes de référence Mise · Material 3 Expressive (généré depuis design-de-reference/tokens.json, version 2).
+// Thèmes de Mise : style carnet de cuisine (phase 3), qui remplace le Material 3 Expressive de la version 2.
 // Seul fichier de l'app autorisé à contenir des couleurs en dur. Les composants lisent les rôles via useTheme().
 
+// Carnet de cuisine (phase 3) : papier, encre, et les couleurs pastel du moodboard (pêche, matcha, bonbon, bleu alu,
+// orange, wasabi). Les rôles gardent leurs noms Material pour que les écrans n'aient rien à changer : « primary » est
+// l'encre, les « containers » sont les pastels, toujours avec du texte encre (contraste 11:1 au moins).
 const light = {
-  primary: '#2E6A47',
-  onPrimary: '#FFFFFF',
-  primaryContainer: '#C4EBCF',
-  onPrimaryContainer: '#0B3A20',
-  secondary: '#4E6354',
-  onSecondary: '#FFFFFF',
-  secondaryContainer: '#D1E8D5',
-  onSecondaryContainer: '#0C2015',
-  tertiary: '#A33C21',
-  onTertiary: '#FFFFFF',
-  tertiaryContainer: '#FFDBCF',
-  onTertiaryContainer: '#5C1A07',
+  primary: '#1A1714', // encre : boutons pleins, onglet actif, texte fort
+  onPrimary: '#F3EEE6',
+  primaryContainer: '#C9DDB4', // matcha : fait, préparé, choisi
+  onPrimaryContainer: '#1A1714',
+  secondary: '#5C544B',
+  onSecondary: '#F3EEE6',
+  secondaryContainer: '#F6D4B1', // pêche : puce choisie, onglet actif du dock
+  onSecondaryContainer: '#1A1714',
+  tertiary: '#B44A14', // orange lisible sur papier (4,6:1) : « Aujourd'hui », notes manuscrites
+  onTertiary: '#FFFDF9',
+  tertiaryContainer: '#F26B2A', // orange vif : action d'appel, badge
+  onTertiaryContainer: '#1A1714',
   warning: '#7A5200',
   onWarning: '#FFFFFF',
-  warningContainer: '#F6CE6A',
-  onWarningContainer: '#2B1D00',
-  error: '#B42339',
+  warningContainer: '#F2D27A',
+  onWarningContainer: '#1A1714',
+  error: '#B3261E',
   onError: '#FFFFFF',
-  errorContainer: '#FFDAD8',
-  onErrorContainer: '#5C0013',
-  surface: '#FBF6EE',
-  surfaceContainerLowest: '#FFFFFF',
-  surfaceContainerLow: '#F6F0E6',
-  surfaceContainer: '#F1EADF',
-  surfaceContainerHigh: '#EBE4D8',
-  surfaceContainerHighest: '#E5DDD1',
-  onSurface: '#231C15',
-  onSurfaceVariant: '#574C40',
-  outline: '#867969',
-  outlineVariant: '#D6CCBD',
-  inverseSurface: '#383029',
-  inverseOnSurface: '#FAEFE4',
-  inversePrimary: '#93D6A9',
-  scrim: 'rgba(0, 0, 0, 0.32)',
+  errorContainer: '#F4B8CF', // bonbon
+  onErrorContainer: '#1A1714',
+  surface: '#F3EEE6', // papier
+  surfaceContainerLowest: '#FFFDF9', // feuille blanche : cartes, polaroïds, tickets
+  surfaceContainerLow: '#EEE7DC',
+  surfaceContainer: '#E9E1D4',
+  surfaceContainerHigh: '#E3DACB',
+  surfaceContainerHighest: '#DCD2C1',
+  onSurface: '#1A1714',
+  onSurfaceVariant: '#5C544B',
+  outline: '#1A1714', // traits à l'encre : cartes, champs, puces
+  outlineVariant: '#D9CFBF',
+  inverseSurface: '#1A1714',
+  inverseOnSurface: '#F3EEE6',
+  inversePrimary: '#F6D4B1',
+  scrim: 'rgba(26, 23, 20, 0.45)',
+  grid: 'rgba(26, 23, 20, 0.07)', // quadrillage du papier
+  peche: '#F6D4B1',
+  matcha: '#C9DDB4',
+  bonbon: '#F4B8CF',
+  alu: '#C7D3F0',
+  orange: '#F26B2A',
+  wasabi: '#BFD46A',
 };
 
 export type Palette = typeof light;
 
+// Nuit : ardoise chaude, traits couleur papier, mêmes pastels (texte encre dessus).
 const dark: Palette = {
-  primary: '#93D6A9',
-  onPrimary: '#003920',
-  primaryContainer: '#155234',
-  onPrimaryContainer: '#B0F1C4',
-  secondary: '#B5CCBA',
-  onSecondary: '#213528',
-  secondaryContainer: '#374B3D',
-  onSecondaryContainer: '#D1E8D5',
-  tertiary: '#FFB59F',
-  onTertiary: '#5E1703',
-  tertiaryContainer: '#85301A',
-  onTertiaryContainer: '#FFDBCF',
-  warning: '#F3C766',
-  onWarning: '#402D00',
-  warningContainer: '#5C4300',
-  onWarningContainer: '#FFDEA1',
-  error: '#FFB3B0',
-  onError: '#68000F',
-  errorContainer: '#93001E',
-  onErrorContainer: '#FFDAD8',
-  surface: '#17130F',
-  surfaceContainerLowest: '#110E0B',
-  surfaceContainerLow: '#1F1A16',
-  surfaceContainer: '#241E19',
-  surfaceContainerHigh: '#2E2823',
-  surfaceContainerHighest: '#39322C',
-  onSurface: '#EDE1D6',
-  onSurfaceVariant: '#D3C6B6',
-  outline: '#9C8F80',
-  outlineVariant: '#4F4539',
-  inverseSurface: '#EDE1D6',
-  inverseOnSurface: '#362F29',
-  inversePrimary: '#2E6A47',
+  primary: '#F3EEE6',
+  onPrimary: '#1A1714',
+  primaryContainer: '#C9DDB4',
+  onPrimaryContainer: '#1A1714',
+  secondary: '#C9BFB2',
+  onSecondary: '#1A1714',
+  secondaryContainer: '#F6D4B1',
+  onSecondaryContainer: '#1A1714',
+  tertiary: '#FF9A66',
+  onTertiary: '#1A1714',
+  tertiaryContainer: '#F26B2A',
+  onTertiaryContainer: '#1A1714',
+  warning: '#F2D27A',
+  onWarning: '#1A1714',
+  warningContainer: '#F2D27A',
+  onWarningContainer: '#1A1714',
+  error: '#FFB4AB',
+  onError: '#690005',
+  errorContainer: '#F4B8CF',
+  onErrorContainer: '#1A1714',
+  surface: '#16130F',
+  surfaceContainerLowest: '#221D18',
+  surfaceContainerLow: '#1D1914',
+  surfaceContainer: '#26211C',
+  surfaceContainerHigh: '#2F2924',
+  surfaceContainerHighest: '#3A332C',
+  onSurface: '#F3EEE6',
+  onSurfaceVariant: '#C9BFB2',
+  outline: '#E9E1D4',
+  outlineVariant: '#4A4239',
+  inverseSurface: '#F3EEE6',
+  inverseOnSurface: '#1A1714',
+  inversePrimary: '#1A1714',
   scrim: 'rgba(0, 0, 0, 0.6)',
+  grid: 'rgba(243, 238, 230, 0.06)',
+  peche: '#F6D4B1',
+  matcha: '#C9DDB4',
+  bonbon: '#F4B8CF',
+  alu: '#C7D3F0',
+  orange: '#F26B2A',
+  wasabi: '#BFD46A',
 };
 
 export const palettes = { light, dark };
@@ -96,38 +114,51 @@ export const springs = {
   effects: { stiffness: 1600, damping: 80, mass: 1 },
 } as const;
 
-// Polices chargées avec @expo-google-fonts/fraunces et @expo-google-fonts/hanken-grotesk
+// Polices (@expo-google-fonts) : Sora pour les titres et le texte, Instrument Serif italique pour la seconde moitié
+// des grands titres (« Ta semaine, à table. »), IBM Plex Mono pour les petites étiquettes et les prix, Caveat pour
+// les notes écrites à la main.
 export const fonts = {
-  display: 'Fraunces_600SemiBold',
-  displayMedium: 'Fraunces_500Medium',
-  body: 'HankenGrotesk_400Regular',
-  bodyMedium: 'HankenGrotesk_500Medium',
-  bodySemi: 'HankenGrotesk_600SemiBold',
-  bodyBold: 'HankenGrotesk_700Bold',
+  display: 'Sora_800ExtraBold',
+  displayMedium: 'Sora_700Bold',
+  body: 'Sora_400Regular',
+  bodyMedium: 'Sora_500Medium',
+  bodySemi: 'Sora_600SemiBold',
+  bodyBold: 'Sora_700Bold',
+  serifItalic: 'InstrumentSerif_400Regular_Italic',
+  mono: 'IBMPlexMono_500Medium',
+  monoBold: 'IBMPlexMono_600SemiBold',
+  hand: 'Caveat_700Bold',
 };
 
-// Échelle typographique Material 3 (titres en version emphasized, Fraunces)
+// Échelle typographique : mêmes noms qu'avant (les écrans n'ont rien à changer), nouvelles polices.
+// Titres serrés en Sora très gras ; étiquettes en mono.
 export const type = {
-  displayLarge: { fontFamily: fonts.display, fontSize: 57, lineHeight: 64, letterSpacing: -0.25 },
-  displayMedium: { fontFamily: fonts.display, fontSize: 45, lineHeight: 52 },
-  displaySmall: { fontFamily: fonts.display, fontSize: 36, lineHeight: 44, letterSpacing: -0.72 },
-  headlineLarge: { fontFamily: fonts.display, fontSize: 32, lineHeight: 40, letterSpacing: -0.64 },
-  headlineMedium: { fontFamily: fonts.display, fontSize: 28, lineHeight: 36, letterSpacing: -0.28 },
-  headlineSmall: { fontFamily: fonts.display, fontSize: 24, lineHeight: 32 },
-  titleLarge: { fontFamily: fonts.bodySemi, fontSize: 22, lineHeight: 28 },
-  titleMedium: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 24, letterSpacing: 0.16 },
-  titleSmall: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20, letterSpacing: 0.14 },
+  displayLarge: { fontFamily: fonts.display, fontSize: 57, lineHeight: 64, letterSpacing: -1.7 },
+  displayMedium: { fontFamily: fonts.display, fontSize: 45, lineHeight: 52, letterSpacing: -1.3 },
+  displaySmall: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, letterSpacing: -1 },
+  headlineLarge: { fontFamily: fonts.display, fontSize: 32, lineHeight: 38, letterSpacing: -0.96 },
+  headlineMedium: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, letterSpacing: -0.8 },
+  headlineSmall: { fontFamily: fonts.displayMedium, fontSize: 22, lineHeight: 28, letterSpacing: -0.4 },
+  titleLarge: { fontFamily: fonts.bodyBold, fontSize: 19, lineHeight: 26, letterSpacing: -0.2 },
+  titleMedium: { fontFamily: fonts.bodySemi, fontSize: 16, lineHeight: 22 },
+  titleSmall: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20 },
   bodyLarge: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24 },
   bodyMedium: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
   bodySmall: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16 },
-  labelLarge: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20, letterSpacing: 0.14 },
-  labelMedium: { fontFamily: fonts.bodySemi, fontSize: 12, lineHeight: 16, letterSpacing: 0.48 },
-  labelSmall: { fontFamily: fonts.bodySemi, fontSize: 11, lineHeight: 16, letterSpacing: 0.44 },
+  labelLarge: { fontFamily: fonts.bodySemi, fontSize: 14, lineHeight: 20 },
+  labelMedium: { fontFamily: fonts.monoBold, fontSize: 12, lineHeight: 16, letterSpacing: 0.6 },
+  labelSmall: { fontFamily: fonts.monoBold, fontSize: 11, lineHeight: 14, letterSpacing: 0.5 },
+  // Ajouts du carnet
+  accent: { fontFamily: fonts.serifItalic, fontSize: 40, lineHeight: 42 }, // seconde moitié d'un grand titre
+  accentSmall: { fontFamily: fonts.serifItalic, fontSize: 21, lineHeight: 24 }, // « pour 4 », « jeudi 10 »
+  mono: { fontFamily: fonts.mono, fontSize: 13, lineHeight: 18 },
+  monoSmall: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 14, letterSpacing: 0.3 },
+  hand: { fontFamily: fonts.hand, fontSize: 22, lineHeight: 26 },
 };
 
-// Élévations Material 3 (iOS : shadow*, Android : elevation)
+// Ombres « sticker » : décalées, nettes, à l'encre (iOS et web). Android n'a que l'ombre floue d'elevation.
 export const elevation = {
-  level1: { shadowColor: '#000000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  level2: { shadowColor: '#000000', shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
-  level3: { shadowColor: '#000000', shadowOpacity: 0.16, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  level1: { shadowColor: '#1A1714', shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 2, height: 2 }, elevation: 1 },
+  level2: { shadowColor: '#1A1714', shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 3, height: 3 }, elevation: 3 },
+  level3: { shadowColor: '#1A1714', shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 4, height: 4 }, elevation: 6 },
 } as const;

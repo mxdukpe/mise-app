@@ -16,6 +16,9 @@ export const DAYS = [
 export const SLOTS: Slot[] = ['matin', 'midi', 'gouter', 'soir'];
 
 export const SLOT_LABELS: Record<Slot, string> = { matin: 'Petit-déj', midi: 'Midi', gouter: 'Goûter', soir: 'Dîner' };
+// Pastel de chaque repas dans le carnet (clés de la palette de theme.ts).
+export const SLOT_TINT = { matin: 'peche', midi: 'matcha', gouter: 'bonbon', soir: 'alu' } as const satisfies Record<Slot, string>;
+
 // Dans une phrase : « jeudi au petit-déj », « jeudi au dîner ».
 export const SLOT_IN_SENTENCE: Record<Slot, string> = { matin: 'au petit-déj', midi: 'à midi', gouter: 'au goûter', soir: 'au dîner' };
 

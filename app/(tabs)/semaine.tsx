@@ -24,6 +24,7 @@ import {
   weekRange,
   startOfWeek,
   SLOT_LABELS,
+  SLOT_TINT,
 } from '../../features/planning/week';
 import { BudgetGauge } from '../../components/ui/BudgetGauge';
 import { Button } from '../../components/ui/Button';
@@ -37,11 +38,12 @@ import { MealChoice, MealSheet } from '../../components/sheets/MealSheet';
 import { PickRecipeSheet, SlotTarget } from '../../components/sheets/PickRecipeSheet';
 import { OfflineBanner } from '../../components/ui/OfflineBanner';
 import { applyForced, retry, useForcedState } from '../../features/dev/forcedState';
+import { GridPaper } from '../../components/ui/GridPaper';
 
 // Semaine (04 vide, 05 remplie) : budget, barre des jours, jour choisi et lendemain, « Générer ma liste » en bas.
 // Appui long sur un repas : feuille 05b pour le remplacer ou le retirer.
 export default function SemaineScreen() {
-  const { colors, type, shape, spacing, size, elevation } = useTheme();
+  const { colors, type, shape, spacing, size } = useTheme();
   const router = useRouter();
   const { show } = useSnackbar();
   const { findRecipe, portionCost } = useCatalog();
@@ -140,7 +142,8 @@ export default function SemaineScreen() {
                 <MealSlot
                   key={slot}
                   label={SLOT_LABELS[slot]}
-                  meal={recipe ? { name, minutes: leftover ? LEFTOVER_MINUTES : recipe.time, cost: portionCost(recipe) } : undefined}
+                  color={colors[SLOT_TINT[slot]]}
+                  meal={recipe ? { name, minutes: leftover ? LEFTOVER_MINUTES : recipe.time, cost: portionCost(recipe), recipe } : undefined}
                   done={!!meal?.prepared}
                   onAdd={() => setPick({ day, slot })}
                   onOpen={() => recipe && router.push(`/recipe/${recipe.id}`)}
@@ -159,21 +162,15 @@ export default function SemaineScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.surface }]}>
+      <GridPaper />
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing[3], paddingBottom: spacing[4], gap: spacing[4] }}>
         <TopAppBar
           overline={weekRange(monday)}
-          title="Ta semaine"
+          title="Ta semaine,"
+          accent="à table."
         />
         <OfflineBanner />
-        {view === 'ready' || view === 'empty' ? (
-          <View style={[elevation.level1, { backgroundColor: colors.surfaceContainerLow, borderRadius: shape.lgPlus, padding: spacing[4], gap: spacing[1] }]}>
-            <View style={styles.between}>
-              <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Coût prévu · {plannedMeals(plan).length} repas</Text>
-              <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>Budget hebdo</Text>
-            </View>
-            <BudgetGauge spent={weekCost} budget={weeklyBudget} />
-          </View>
-        ) : null}
+        {view === 'ready' || view === 'empty' ? <BudgetGauge spent={weekCost} budget={weeklyBudget} meals={plannedMeals(plan).length} /> : null}
         {body}
         {view === 'ready' ? (
           <Pressable

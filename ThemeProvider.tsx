@@ -35,6 +35,8 @@ export function ThemeProvider({
   const value = useMemo<ThemeContextValue>(
     () => ({
       colors: isDark ? palettes.dark : palettes.light,
+      // Ombres « sticker » à l'encre ; en thème sombre, couleur papier pour rester visibles.
+      elevation: isDark ? recolor(elevation, palettes.dark.outline) : elevation,
       isDark,
       mode,
       setMode: onModeChange,
@@ -43,7 +45,6 @@ export function ThemeProvider({
       size,
       springs,
       type,
-      elevation,
       fonts,
     }),
     [isDark, mode, onModeChange],
@@ -68,6 +69,9 @@ function useBrowserChrome(surface: string) {
     document.body.style.backgroundColor = surface;
   }, [surface]);
 }
+
+const recolor = (e: typeof elevation, color: string) =>
+  Object.fromEntries(Object.entries(e).map(([k, v]) => [k, { ...v, shadowColor: color, shadowOpacity: 0.55 }])) as unknown as typeof elevation;
 
 export function useTheme() {
   const ctx = useContext(ThemeContext);

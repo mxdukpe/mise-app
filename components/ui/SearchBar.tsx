@@ -13,17 +13,25 @@ type Props = {
   autoFocus?: boolean;
 };
 
-// Recherche en pilule (mi-search), surfaceContainerHigh.
+// Recherche en pilule, feuille blanche bordée d'encre, texte en mono.
 export function SearchBar({ value, onChangeText, placeholder, label, onSubmitEditing, autoFocus }: Props) {
   const { colors, type, shape, spacing, size } = useTheme();
   return (
     <View
       style={[
         styles.bar,
-        { minHeight: size.buttonM, gap: spacing[3], paddingHorizontal: spacing[4], borderRadius: shape.full, backgroundColor: colors.surfaceContainerHigh },
+        {
+          minHeight: size.tapMin + 2,
+          gap: spacing[2],
+          paddingHorizontal: spacing[4],
+          borderRadius: shape.full,
+          backgroundColor: colors.surfaceContainerLowest,
+          borderWidth: 1.5,
+          borderColor: colors.outline,
+        },
       ]}
     >
-      <MaterialIcons name="search" size={24} color={colors.onSurfaceVariant} />
+      <MaterialIcons name="search" size={22} color={colors.onSurface} />
       <TextInput maxFontSizeMultiplier={CONTROL_SCALE}
         value={value}
         onChangeText={onChangeText}
@@ -36,7 +44,7 @@ export function SearchBar({ value, onChangeText, placeholder, label, onSubmitEdi
         autoFocus={autoFocus}
         onSubmitEditing={onSubmitEditing}
         selectionColor={colors.primary}
-        style={[type.bodyLarge, styles.input, { color: colors.onSurface }]}
+        style={[type.mono, styles.input, { color: colors.onSurface, fontSize: 15 }]}
       />
     </View>
   );
