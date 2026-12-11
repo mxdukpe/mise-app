@@ -22,6 +22,7 @@ export type OnboardingAnswers = {
   customPreferences?: string[]; // préférences ajoutées à la main, proposées à côté des suggestions
   stores: StoreId[];
   nearbyStores: boolean;
+  portions?: number; // choisi à l'accueil ; sinon la valeur par défaut des réglages
 };
 
 export type Settings = OnboardingAnswers & {

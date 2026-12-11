@@ -27,7 +27,6 @@ import {
   SLOT_TINT,
 } from '../../features/planning/week';
 import { BudgetGauge } from '../../components/ui/BudgetGauge';
-import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
 import { MealSlot } from '../../components/ui/MealSlot';
@@ -60,10 +59,9 @@ export default function SemaineScreen() {
 
   // Contenu, chargement, vide ou erreur (l'état peut être forcé en développement, pour les captures).
   const view = applyForced(status === 'ready' ? (isEmpty ? 'empty' : 'ready') : status, useForcedState());
-  const ready = view === 'ready';
-  // La snackbar passe au-dessus de la barre « Générer ma liste » quand elle est affichée, comme le prototype.
-  const bottomBar = spacing[3] * 2 + size.buttonM;
-  useSnackbarAnchor(size.navBar + (ready ? bottomBar : 0));
+  // Plus de bouton « Générer ma liste » qui changeait d'onglet tout seul : la liste se fait d'elle-même, et la pastille
+  // de l'onglet Courses compte ses articles.
+  useSnackbarAnchor(size.navBar);
 
   const monday = fromWeekKey(weekStart);
   const today = weekKey(startOfWeek(new Date())) === weekStart ? dayIndex(new Date()) : -1;
@@ -198,11 +196,6 @@ export default function SemaineScreen() {
           </Pressable>
         ) : null}
       </ScrollView>
-      {ready ? (
-        <View style={{ paddingVertical: spacing[3], paddingHorizontal: spacing[4], backgroundColor: colors.surface }}>
-          <Button label="Générer ma liste de courses" size="m" block icon="shopping-basket" onPress={() => router.navigate('/courses')} />
-        </View>
-      ) : null}
       <MealSheet target={mealMenu} onClose={() => setMealMenu(null)} onChoice={onMealChoice} />
       <PickRecipeSheet target={pick} onClose={() => setPick(null)} onChosen={({ day }) => setSelectedDay(day)} />
     </SafeAreaView>

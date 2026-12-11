@@ -1,31 +1,28 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useTheme } from '../../../ThemeProvider';
-import { Recipe } from '../../../data/model';
-import { euro } from '../../../features/format';
-import { discoverService } from '../../../services/discover';
-import { useCatalog } from '../../../features/catalog/CatalogProvider';
-import { Button } from '../../../components/ui/Button';
-import { Chip } from '../../../components/ui/Chip';
-import { RecipePolaroid } from '../../../components/ui/RecipePolaroid';
-import { RecipeThumb } from '../../../components/ui/RecipeThumb';
-import { SearchBar } from '../../../components/ui/SearchBar';
-import { TITLE_SCALE, TopAppBar } from '../../../components/ui/TopAppBar';
-import { EmptyState } from '../../../components/ui/EmptyState';
-import { LoadingIndicator } from '../../../components/ui/LoadingIndicator';
-import { OfflineBanner } from '../../../components/ui/OfflineBanner';
-import { applyForced, retry, useForcedState } from '../../../features/dev/forcedState';
-import { GridPaper } from '../../../components/ui/GridPaper';
+import { useTheme } from '../../ThemeProvider';
+import { Recipe } from '../../data/model';
+import { euro } from '../../features/format';
+import { discoverService } from '../../services/discover';
+import { useCatalog } from '../../features/catalog/CatalogProvider';
+import { Button } from '../ui/Button';
+import { Chip } from '../ui/Chip';
+import { RecipePolaroid } from '../ui/RecipePolaroid';
+import { RecipeThumb } from '../ui/RecipeThumb';
+import { SearchBar } from '../ui/SearchBar';
+import { TITLE_SCALE } from '../ui/TopAppBar';
+import { EmptyState } from '../ui/EmptyState';
+import { LoadingIndicator } from '../ui/LoadingIndicator';
+import { applyForced, retry, useForcedState } from '../../features/dev/forcedState';
 
 const CHEAP = 2; // « Moins de 2 € » la portion
 const QUICK = 30; // « Moins de 30 min »
 
-// Version de transition (lot 0) : idées servies par services/discover.ts (exemples du prototype en attendant l'API).
-// La mise en page fidèle à 15, avec la recherche validée au clavier et son chargement, arrive au lot 2.
-export default function DecouvrirScreen() {
+// Découvrir, affiché dans l'onglet Recettes (plus de page à part) : idée du jour, recherche, filtres et grille d'idées.
+// `header` est le haut de l'écran Recettes (titre et bascule), pour qu'il défile avec les idées.
+export function DiscoverView({ header }: { header: React.ReactNode }) {
   const { colors, type, shape, spacing, elevation } = useTheme();
   const router = useRouter();
   const { inLibrary, saveRecipe, showIdeas, portionCost, ingredients, addIngredients } = useCatalog();
@@ -81,16 +78,14 @@ export default function DecouvrirScreen() {
   };
 
   return (
-    <SafeAreaView edges={['top']} style={[styles.container, { backgroundColor: colors.surface }]}>
-      <GridPaper />
-      <ScrollView contentContainerStyle={{ paddingHorizontal: spacing[3], paddingBottom: spacing[8], gap: spacing[4] }}>
-        <TopAppBar
-          title="Découvrir,"
-          accent="de quoi piocher."
-          subtitle="De vraies recettes, prêtes à ajouter"
-          onBack={() => router.back()}
-        />
-        <OfflineBanner />
+    <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      style={styles.container}
+      contentContainerStyle={{ paddingBottom: spacing[8], gap: spacing[4] }}
+    >
+      {header}
+      <View style={{ paddingHorizontal: spacing[3], gap: spacing[4] }}>
         <SearchBar value={query} onChangeText={setQuery} placeholder="Un ingrédient, un plat…" label="Rechercher parmi les idées" />
         <ScrollView
           horizontal
@@ -169,8 +164,8 @@ export default function DecouvrirScreen() {
             ))}
           </View>
         )}
-      </ScrollView>
-    </SafeAreaView>
+      </View>
+    </ScrollView>
   );
 }
 

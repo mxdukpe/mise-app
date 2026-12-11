@@ -6,7 +6,9 @@ import { useTheme } from '../../../ThemeProvider';
 import { Recipe } from '../../../data/model';
 import { useCatalog } from '../../../features/catalog/CatalogProvider';
 import { RecipePolaroid } from '../../../components/ui/RecipePolaroid';
+import { ButtonGroup } from '../../../components/ui/ButtonGroup';
 import { Chip } from '../../../components/ui/Chip';
+import { DiscoverView } from '../../../components/recipes/DiscoverView';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { Fab } from '../../../components/ui/Fab';
 import { LoadingIndicator } from '../../../components/ui/LoadingIndicator';
@@ -25,9 +27,16 @@ const FILTERS: { id: string; label: string }[] = [
   { id: 'protéiné', label: 'Protéiné' },
   { id: 'léger', label: 'Léger' },
   { id: 'béninois', label: 'Béninois' },
-  { id: 'mine', label: 'Mes recettes' },
+  { id: 'mine', label: 'Ajoutées par moi' },
 ];
 
+type Tab = 'mine' | 'discover';
+const TABS: { value: Tab; label: string }[] = [
+  { value: 'mine', label: 'Mes recettes' },
+  { value: 'discover', label: 'Découvrir' },
+];
+
+// Recettes et Découvrir dans le même écran, avec une bascule sous le titre : plus de page à ouvrir puis à refermer.
 export default function RecipesScreen() {
   const { colors, size, spacing } = useTheme();
   // La snackbar s'affiche au-dessus de la barre de navigation, comme dans le prototype.
@@ -37,6 +46,7 @@ export default function RecipesScreen() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('toutes');
   const [isExtended, setIsExtended] = useState(true);
+  const [tab, setTab] = useState<Tab>('mine');
 
   // Le carnet vient de SQLite : chargement, erreur, vide (aucune recette) ou liste, suivie en direct.
   const state = applyForced(status === 'ready' ? (library.length ? 'success' : 'empty') : status, useForcedState());
@@ -53,32 +63,41 @@ export default function RecipesScreen() {
   const mine = library.filter(isMine).length;
   const shown = library;
 
-  const header = (
-    <View style={{ gap: spacing[4], paddingHorizontal: spacing[3], paddingBottom: spacing[4] }}>
-      <TopAppBar
-        title="Mes recettes,"
-        accent="à piocher."
-        subtitle={hasList ? `${shown.length} recettes${mine ? ` · ${mine} à toi` : ''}` : undefined}
-        actions={[{ icon: 'travel-explore', label: 'Découvrir des recettes', onPress: () => router.push('/recettes/decouvrir') }]}
-      />
+  // Haut commun aux deux vues : titre, bascule Mes recettes / Découvrir, bandeau hors ligne.
+  const top = (
+    <View style={{ gap: spacing[4], paddingHorizontal: spacing[3] }}>
+      {tab === 'mine' ? (
+        <TopAppBar title="Mes recettes," accent="à piocher." subtitle={hasList ? `${shown.length} recettes${mine ? ` · ${mine} à toi` : ''}` : undefined} />
+      ) : (
+        <TopAppBar title="Découvrir," accent="de quoi piocher." subtitle="De vraies recettes, prêtes à ajouter" />
+      )}
+      <ButtonGroup label="Recettes" options={TABS} value={tab} onChange={setTab} />
       <OfflineBanner />
+    </View>
+  );
 
-      <SearchBar value={query} onChangeText={setQuery} placeholder="Pois chiches, pâtes, 15 min…" label="Rechercher une recette" />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityLabel="Filtrer les recettes"
-        style={{ marginHorizontal: -spacing[3], marginVertical: -spacing[2] }}
-        contentContainerStyle={{ gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: spacing[2] }}
-      >
-        {FILTERS.map((f) => <Chip key={f.id} label={f.label} selected={filter === f.id} onPress={() => setFilter(f.id)} />)}
-      </ScrollView>
-
+  const header = (
+    <View style={{ gap: spacing[4], paddingBottom: spacing[4] }}>
+      {top}
+      <View style={{ gap: spacing[4], paddingHorizontal: spacing[3] }}>
+        <SearchBar value={query} onChangeText={setQuery} placeholder="Pois chiches, pâtes, 15 min…" label="Rechercher une recette" />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityLabel="Filtrer les recettes"
+          style={{ marginHorizontal: -spacing[3], marginVertical: -spacing[2] }}
+          contentContainerStyle={{ gap: spacing[2], paddingHorizontal: spacing[3], paddingVertical: spacing[2] }}
+        >
+          {FILTERS.map((f) => <Chip key={f.id} label={f.label} selected={filter === f.id} onPress={() => setFilter(f.id)} />)}
+        </ScrollView>
+      </View>
     </View>
   );
 
   let body: React.ReactNode;
-  if (state === 'loading') {
+  if (tab === 'discover') {
+    body = <DiscoverView header={top} />;
+  } else if (state === 'loading') {
     body = (
       <View>
         {header}
@@ -156,7 +175,7 @@ export default function RecipesScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={['top']}>
       <GridPaper />
       {body}
-      {hasList ? (
+      {hasList && tab === 'mine' ? (
         <Fab
           label="Nouvelle recette"
           icon="add"

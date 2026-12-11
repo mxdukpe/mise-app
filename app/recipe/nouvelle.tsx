@@ -31,6 +31,7 @@ import { IconButton } from '../../components/ui/IconButton';
 import { TopAppBar } from '../../components/ui/TopAppBar';
 import { useReduceMotion } from '../../components/ui/motion';
 import { GridPaper } from '../../components/ui/GridPaper';
+import { useSnackbar } from '../../components/ui/Snackbar';
 
 const FIELD_HEIGHT = 52;
 const STEP_FIELD_MIN = 80;
@@ -45,6 +46,7 @@ const HAIRLINE = 2;
 export default function NouvelleRecetteScreen() {
   const { colors, type, shape, spacing, elevation } = useTheme();
   const router = useRouter();
+  const { show } = useSnackbar();
   const insets = useSafeAreaInsets();
   const reduced = useReduceMotion();
   const { id: editId } = useLocalSearchParams<{ id?: string }>();
@@ -229,7 +231,13 @@ export default function NouvelleRecetteScreen() {
     const used = Object.fromEntries(Object.entries(drafts).filter(([id]) => ingredients.some((i) => i.id === id)));
     addIngredients(used)
       .then(() => saveRecipe(newRecipe))
-      .then(() => (editing ? router.back() : router.replace(`/recipe/${newRecipe.id}`)))
+      .then(() => {
+        // On revient là d'où l'on vient (Recettes, ou la fiche si on la modifiait) au lieu d'ouvrir un nouvel écran.
+        if (router.canGoBack()) router.back();
+        else router.replace('/recettes');
+        if (editing) show('Recette modifiée');
+        else show(`${newRecipe.name} ajoutée à tes recettes`, { label: 'Voir', onPress: () => router.push(`/recipe/${newRecipe.id}`) });
+      })
       .catch(() => Alert.alert('Enregistrement impossible', 'Réessaie dans un instant.'));
   };
 
