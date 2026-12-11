@@ -44,6 +44,7 @@ describe('réponses de l’onboarding', () => {
     await skipOnboarding(store);
     expect(await loadSettings(store)).toEqual({
       weeklyBudget: 40,
+      period: 'week',
       slots: ['matin', 'midi', 'gouter', 'soir'],
       preferences: [],
       stores: ['aldi', 'auchan'],
@@ -57,11 +58,11 @@ describe('réponses de l’onboarding', () => {
     });
   });
 
-  it('change le budget par pas de 5 €, entre 5 et 999 €', () => {
+  it('change le budget par pas de 5 €, entre 5 et 2999 € (un budget au mois peut être grand)', () => {
     expect(stepBudget(40, 1)).toBe(45);
     expect(stepBudget(40, -1)).toBe(35);
     expect(stepBudget(5, -1)).toBe(5);
-    expect(stepBudget(999, 1)).toBe(999);
+    expect(stepBudget(2999, 1)).toBe(2999);
   });
 
   it('garde le magasin choisi dans Courses', async () => {
@@ -93,10 +94,10 @@ describe('réglages', () => {
     expect(toggleSlot(['midi'], 'midi')).toEqual(['midi']);
   });
 
-  it('garde un budget tapé au clavier entre 5 et 999 €', () => {
+  it('garde un budget tapé au clavier entre 5 et 2999 €', () => {
     expect(clampBudget(37)).toBe(37);
     expect(clampBudget(0)).toBe(5);
-    expect(clampBudget(5000)).toBe(999);
+    expect(clampBudget(5000)).toBe(2999);
   });
 
   it('nettoie une préférence écrite à la main et refuse les doublons', () => {

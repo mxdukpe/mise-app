@@ -16,6 +16,7 @@ import { NO_OVERRIDES, keptPrices } from '../../features/prices/prices';
 import { useSettings } from '../../features/settings/SettingsProvider';
 import { BUDGET, PORTIONS, PREFERENCES, ThemeMode, clampBudget, cleanPreference, stepBudget, stepPortions, toggleSlot, withStore } from '../../features/settings/settings';
 import { SLOTS, SLOT_LABELS } from '../../features/planning/week';
+import { BUDGET_PRESETS, PERIOD_LABELS, PER_PERIOD, Period, convertBudget } from '../../features/planning/period';
 import { TextField } from '../../components/ui/TextField';
 import { Button } from '../../components/ui/Button';
 import { ButtonGroup } from '../../components/ui/ButtonGroup';
@@ -84,9 +85,15 @@ export default function ReglagesScreen() {
   const corrected = keptPrices(prices.overrides);
   const myStores = settings.stores.map((s) => STORES[s]).join(', ');
 
+  const period: Period = settings.period ?? 'week';
   const setBudget = (weeklyBudget: number) => {
     update((s) => ({ ...s, weeklyBudget }));
-    AccessibilityInfo.announceForAccessibility(`${weeklyBudget} euros par semaine`);
+    AccessibilityInfo.announceForAccessibility(`${weeklyBudget} euros ${PER_PERIOD[period]}`);
+  };
+  // Passer de la semaine au mois convertit le budget au même rythme (40 € par semaine → 175 € par mois).
+  const setPeriod = (next: Period) => {
+    update((s) => ({ ...s, period: next, weeklyBudget: convertBudget(s.weeklyBudget, s.period ?? 'week', next) }));
+    AccessibilityInfo.announceForAccessibility(next === 'month' ? 'Budget et courses au mois' : 'Budget et courses à la semaine');
   };
   const setPortions = (portions: number) => {
     update((s) => ({ ...s, portions }));
@@ -169,7 +176,7 @@ export default function ReglagesScreen() {
 
         <Section title="Planification">
           <ListGroup>
-            <SettingRow icon="savings" label="Budget hebdomadaire" value={`${settings.weeklyBudget} €`} onPress={() => setSheet('budget')} />
+            <SettingRow icon="savings" label="Budget" value={`${settings.weeklyBudget} € / ${period === 'month' ? 'mois' : 'sem.'}`} onPress={() => setSheet('budget')} />
             <SettingRow icon="restaurant" label="Repas planifiés" value={slotsText(settings.slots)} onPress={() => setSheet('meals')} />
             <SettingRow icon="group" label="Portions" value={String(settings.portions)} onPress={() => setSheet('portions')} />
             <SettingRow icon="storefront" label="Mes magasins" value={myStores} onPress={() => setSheet('stores')} />
@@ -254,17 +261,23 @@ export default function ReglagesScreen() {
         onClose={() => close()}
         onDismissed={dismissed}
         eyebrow="Planification"
-        title="Budget hebdomadaire"
+        title="Budget et courses"
       >
+        <ButtonGroup label="Période" options={(['week', 'month'] as const).map((p) => ({ value: p, label: PERIOD_LABELS[p] }))} value={period} onChange={setPeriod} />
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+          {period === 'month'
+            ? 'Tu planifies les semaines du mois à l’avance, et ta liste de courses couvre tout le mois.'
+            : 'Tu planifies ta semaine, et ta liste de courses couvre la semaine.'}
+        </Text>
         <View style={[{ borderRadius: shape.lgPlus, gap: spacing[4], paddingVertical: spacing[5], paddingHorizontal: spacing[4], backgroundColor: colors.surfaceContainerLow }]}>
           <Stepper
             value={`${settings.weeklyBudget} €`}
-            label={`Budget : ${settings.weeklyBudget} euros par semaine`}
+            label={`Budget : ${settings.weeklyBudget} euros ${PER_PERIOD[period]}`}
             less={{ label: 'Diminuer de 5 euros', disabled: settings.weeklyBudget <= BUDGET.min, onPress: () => setBudget(stepBudget(settings.weeklyBudget, -1)) }}
             more={{ label: 'Augmenter de 5 euros', disabled: settings.weeklyBudget >= BUDGET.max, onPress: () => setBudget(stepBudget(settings.weeklyBudget, 1)) }}
           />
           <View style={[styles.chips, { gap: spacing[2] }]}>
-            {BUDGET.presets.map((b) => (
+            {BUDGET_PRESETS[period].map((b) => (
               <Chip key={b} label={`${b} €`} accessibilityLabel={`${b} euros`} selected={settings.weeklyBudget === b} onPress={() => setBudget(b)} />
             ))}
           </View>
@@ -272,11 +285,11 @@ export default function ReglagesScreen() {
         <TextField
           label="Ou tape ton montant"
           value={budgetText}
-          onChangeText={(t) => setBudgetText(t.replace(/[^0-9]/g, '').slice(0, 3))}
+          onChangeText={(t) => setBudgetText(t.replace(/[^0-9]/g, '').slice(0, 4))}
           suffix="€"
           keyboardType="number-pad"
           returnKeyType="done"
-          support={`Entre ${BUDGET.min} et ${BUDGET.max} € par semaine`}
+          support={`Entre ${BUDGET.min} et ${BUDGET.max} € ${PER_PERIOD[period]}`}
           onSubmitEditing={() => {
             const n = parseInt(budgetText, 10);
             if (Number.isFinite(n)) setBudget(clampBudget(n));

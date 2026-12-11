@@ -22,11 +22,13 @@ import {
   sampleWeek,
   weekKey,
   weekRange,
+  addDays,
   startOfWeek,
   SLOT_LABELS,
   SLOT_TINT,
 } from '../../features/planning/week';
 import { BudgetGauge } from '../../components/ui/BudgetGauge';
+import { IconButton } from '../../components/ui/IconButton';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LoadingIndicator } from '../../components/ui/LoadingIndicator';
 import { MealSlot } from '../../components/ui/MealSlot';
@@ -46,8 +48,10 @@ export default function SemaineScreen() {
   const router = useRouter();
   const { show } = useSnackbar();
   const { findRecipe, portionCost } = useCatalog();
-  const { status, reload, weekStart, plan, slots, weeklyBudget, portions, selectedDay, setSelectedDay, togglePrepared, loadSample, isEmpty, weekCost, remove, restore } =
-    usePlanning();
+  const {
+    status, reload, weekStart, currentWeek, showWeek, canGoBack, canGoForward, plan, slots, period, periodLabel, budget, spent, periodMeals,
+    portions, selectedDay, setSelectedDay, togglePrepared, loadSample, isEmpty, weekCost, remove, restore,
+  } = usePlanning();
   const [pick, setPick] = useState<SlotTarget | null>(null);
   const [mealMenu, setMealMenu] = useState<(SlotTarget & { name: string }) | null>(null);
 
@@ -101,7 +105,7 @@ export default function SemaineScreen() {
     body = (
       <View style={[styles.flex, styles.centerY]}>
         <EmptyState
-          title="Ta semaine est vide"
+          title={today >= 0 ? 'Ta semaine est vide' : 'Rien de prévu pour l’instant'}
           text={`Laisse Mise proposer ${sampleCount} repas dans ton budget, ou choisis-les toi-même créneau par créneau.`}
           action={{ label: 'Planifier pour moi', icon: 'auto-awesome', onPress: loadSample }}
           secondary={{ label: 'Choisir moi-même', onPress: () => setPick({ day: selectedDay, slot: slots[slots.length - 1] }) }}
@@ -162,13 +166,22 @@ export default function SemaineScreen() {
     <SafeAreaView edges={['top']} style={[styles.flex, { backgroundColor: colors.surface }]}>
       <GridPaper />
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing[3], paddingBottom: spacing[4], gap: spacing[4] }}>
-        <TopAppBar
-          overline={weekRange(monday)}
-          title="Ta semaine,"
-          accent="à table."
+        <TopAppBar title="Ta semaine," accent="à table." />
+        <WeekSwitcher
+          label={weeksFrom(currentWeek, weekStart)}
+          range={weekRange(monday)}
+          onPrev={canGoBack ? () => showWeek(weekKey(addDays(monday, -7))) : undefined}
+          onNext={canGoForward ? () => showWeek(weekKey(addDays(monday, 7))) : undefined}
         />
         <OfflineBanner />
-        {view === 'ready' || view === 'empty' ? <BudgetGauge spent={weekCost} budget={weeklyBudget} meals={plannedMeals(plan).length} /> : null}
+        {/* À la semaine : le budget de la semaine affichée. Au mois : celui du mois, toutes semaines comprises. */}
+        {view === 'ready' || view === 'empty' ? (
+          period === 'month' ? (
+            <BudgetGauge spent={spent} budget={budget} meals={periodMeals} label={`BUDGET ${periodLabel.toUpperCase()}`} />
+          ) : (
+            <BudgetGauge spent={weekCost} budget={budget} meals={plannedMeals(plan).length} />
+          )
+        ) : null}
         {body}
         {view === 'ready' ? (
           <Pressable
@@ -202,7 +215,31 @@ export default function SemaineScreen() {
   );
 }
 
+// « Cette semaine », « Semaine prochaine », « Dans 3 semaines »
+function weeksFrom(current: string, shown: string) {
+  const n = Math.round((fromWeekKey(shown).getTime() - fromWeekKey(current).getTime()) / (7 * 86_400_000));
+  return n === 0 ? 'Cette semaine' : n === 1 ? 'Semaine prochaine' : `Dans ${n} semaines`;
+}
+
+// Bandeau pour passer d'une semaine à l'autre : on peut planifier jusqu'à 5 semaines à l'avance (un mois entier).
+function WeekSwitcher({ label, range, onPrev, onNext }: { label: string; range: string; onPrev?: () => void; onNext?: () => void }) {
+  const { colors, type, spacing } = useTheme();
+  return (
+    <View style={[styles.switcher, { gap: spacing[2] }]}>
+      <IconButton icon="chevron-left" label="Semaine précédente" variant="tonal" disabled={!onPrev} onPress={() => onPrev?.()} />
+      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`${label}, ${range}`} style={styles.switcherText}>
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.titleMedium, { color: colors.onSurface }]}>{label}</Text>
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelMedium, styles.upper, { color: colors.onSurfaceVariant }]}>{range}</Text>
+      </View>
+      <IconButton icon="chevron-right" label="Semaine suivante" variant="tonal" disabled={!onNext} onPress={() => onNext?.()} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  switcher: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  switcherText: { flex: 1, alignItems: 'center' },
+  upper: { textTransform: 'uppercase' },
   flex: { flex: 1 },
   center: { alignItems: 'center' },
   centerY: { justifyContent: 'center' },

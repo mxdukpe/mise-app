@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { Ingredient, IngredientId, Recipe, StoreId, shopFor } from '../../data/model';
 import { insertIngredient, loadIngredients, loadOverrides, loadRecipes, saveOverrides, saveRecipe } from '../../db/catalog';
 import { useSnackbar } from '../../components/ui/Snackbar';
-import { useWeekStart } from '../planning/useWeekStart';
+import { useListKey } from '../planning/useWeekStart';
 import { LoadStatus, useSettings } from '../settings/SettingsProvider';
 import { NO_OVERRIDES, PriceOverrides, PriceScope, Prices, withLinePrice, withoutOverride } from '../prices/prices';
 import { portionCost, recipeCost } from '../recipes/cost';
@@ -37,7 +37,8 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const db = useSQLiteContext();
   const { settings } = useSettings();
   const { show } = useSnackbar();
-  const weekStart = useWeekStart();
+  // Les prix corrigés « pour cette liste » suivent la liste en cours : de la semaine, ou du mois.
+  const listKey = useListKey(settings?.period ?? 'week');
   const [status, setStatus] = useState<LoadStatus>('loading');
   const [attempt, setAttempt] = useState(0);
   const [ingredients, setIngredients] = useState<Record<IngredientId, Ingredient>>({});
@@ -48,7 +49,7 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([loadIngredients(db), loadRecipes(db), loadOverrides(db, weekStart)])
+    Promise.all([loadIngredients(db), loadRecipes(db), loadOverrides(db, listKey)])
       .then(([i, r, o]) => {
         if (!active) return;
         setIngredients(i);
@@ -60,14 +61,14 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     return () => {
       active = false;
     };
-  }, [db, weekStart, attempt]);
+  }, [db, listKey, attempt]);
 
   const persistOverrides = useCallback(
     (next: PriceOverrides) => {
       setOverridesState(next);
-      saveOverrides(db, next, weekStart).catch(() => show(SAVE_ERROR));
+      saveOverrides(db, next, listKey).catch(() => show(SAVE_ERROR));
     },
-    [db, weekStart, show],
+    [db, listKey, show],
   );
 
   const value = useMemo<CatalogContextValue>(() => {

@@ -5,7 +5,7 @@ import { Recipe, Slot } from '../../data/model';
 import { useCatalog } from '../../features/catalog/CatalogProvider';
 import { suggestTarget } from '../../features/planning/addToPlan';
 import { usePlanning } from '../../features/planning/planningStore';
-import { DAYS, SLOT_IN_SENTENCE, SLOT_LABELS, dayIndex, dayNumber, findMeal, fromWeekKey } from '../../features/planning/week';
+import { DAYS, SLOT_IN_SENTENCE, SLOT_LABELS, dayIndex, dayNumber, findMeal, fromWeekKey, shortDate } from '../../features/planning/week';
 import { Button } from '../ui/Button';
 import { ButtonGroup } from '../ui/ButtonGroup';
 import { Chip } from '../ui/Chip';
@@ -22,10 +22,11 @@ type Props = {
 // un créneau déjà pris est remplacé, et la feuille le dit avant de valider.
 export function AddToPlanSheet({ recipe, onClose, onAdded }: Props) {
   const { colors, type, spacing } = useTheme();
-  const { plan, slots, assign, weekStart } = usePlanning();
+  const { plan, slots, assign, weekStart, currentWeek } = usePlanning();
   const { findRecipe } = useCatalog();
   const monday = fromWeekKey(weekStart);
-  const today = dayIndex(new Date());
+  // Dans une semaine à venir, tous les jours sont libres : on part du lundi.
+  const today = weekStart === currentWeek ? dayIndex(new Date()) : 0;
   const [shown, setShown] = useState<Recipe | null>(recipe);
   const [target, setTarget] = useState(() => suggestTarget(plan, slots, today, recipe ?? undefined));
   const done = useRef<string | null>(null);
@@ -57,7 +58,12 @@ export function AddToPlanSheet({ recipe, onClose, onAdded }: Props) {
   return (
     <Sheet visible={!!recipe} onClose={onClose} onDismissed={dismissed} eyebrow={shown?.name} title="Ajouter au planning">
       <View style={{ gap: spacing[2] }}>
-        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelLarge, { color: colors.onSurface }]}>Jour</Text>
+        <Text maxFontSizeMultiplier={BODY_SCALE} style={[type.labelLarge, { color: colors.onSurface }]}>
+          Jour{' '}
+          <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>
+            · {weekStart === currentWeek ? 'cette semaine' : `semaine du ${shortDate(monday)}`}
+          </Text>
+        </Text>
         <View accessibilityLabel="Jour" style={[styles.days, { gap: spacing[2] }]}>
           {DAYS.map((d, day) => (
             <Chip

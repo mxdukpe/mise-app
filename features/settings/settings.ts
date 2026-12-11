@@ -1,6 +1,7 @@
 import { Slot, StoreId } from '../../data/model';
 
 import { SLOTS } from '../planning/week';
+import type { Period } from '../planning/period';
 
 // Préférences proposées. Chacun peut aussi écrire les siennes (Réglages › Préférences alimentaires) : une préférence
 // est donc un texte libre, et ces sept-là sont seulement les suggestions.
@@ -9,14 +10,17 @@ export type Preference = string;
 export const PREFERENCE_MAX = 40; // caractères d'une préférence écrite à la main
 
 // Le budget se règle par pas de 5 € avec − et +, ou se tape au clavier (au-delà de 200 € si besoin).
-export const BUDGET = { min: 5, max: 999, step: 5, presets: [30, 40, 50, 60] } as const;
+export const BUDGET = { min: 5, max: 2999, step: 5, presets: [30, 40, 50, 60] } as const;
 export const clampBudget = (n: number) => Math.max(BUDGET.min, Math.min(BUDGET.max, Math.round(n)));
 export const PORTIONS = { min: 1, max: 8 } as const;
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
 export type OnboardingAnswers = {
+  // Budget de la période choisie : par semaine, ou par mois quand `period` vaut 'month'. Le nom vient de la version où
+  // tout se faisait à la semaine ; il est gardé pour les réglages déjà enregistrés et synchronisés.
   weeklyBudget: number;
+  period?: Period; // 'week' si absent
   slots: Slot[];
   preferences: Preference[];
   customPreferences?: string[]; // préférences ajoutées à la main, proposées à côté des suggestions
@@ -38,6 +42,7 @@ export type Settings = OnboardingAnswers & {
 // Valeurs proposées à l'ouverture de l'onboarding, et enregistrées par « Passer ».
 export const DEFAULT_ANSWERS: OnboardingAnswers = {
   weeklyBudget: 40,
+  period: 'week',
   slots: ['matin', 'midi', 'gouter', 'soir'],
   preferences: [],
   stores: ['aldi', 'auchan'],

@@ -13,6 +13,7 @@ type Props = {
   spent: number;
   budget: number;
   meals?: number; // repas prévus, pour la ligne du ticket
+  label?: string; // « BUDGET SEMAINE », « BUDGET DÉCEMBRE »
   from?: number; // valeur de départ du chiffre animé (0 à l'ouverture, ancien coût après un ajout)
 };
 
@@ -21,7 +22,7 @@ const NOTE = { primary: 'pas mal du tout !', warning: 'ça commence à monter…
 
 // Budget de la semaine en ticket de caisse : budget, coût des repas prévus (chiffre animé), trait pointillé, puis ce
 // qu'il reste en gros (ou le message du palier). Vague de progression et petite note manuscrite.
-export function BudgetGauge({ spent, budget, meals, from = 0 }: Props) {
+export function BudgetGauge({ spent, budget, meals, label = 'BUDGET SEMAINE', from = 0 }: Props) {
   const { colors, type, spacing } = useTheme();
   const shown = useCountUp(spent, from);
   const ratio = budget > 0 ? spent / budget : 0;
@@ -35,7 +36,7 @@ export function BudgetGauge({ spent, budget, meals, from = 0 }: Props) {
       <Receipt>
         <View accessible accessibilityLabel={`${euroSpoken(spent)} sur ${euroSpoken(budget)}`} style={{ gap: spacing[1] }}>
           <View style={styles.line}>
-            <Text maxFontSizeMultiplier={BODY_SCALE} style={mono}>BUDGET SEMAINE</Text>
+            <Text maxFontSizeMultiplier={BODY_SCALE} style={mono}>{label}</Text>
             <Text maxFontSizeMultiplier={BODY_SCALE} style={mono}>{euro(budget)}</Text>
           </View>
           <View style={styles.line}>
@@ -59,7 +60,7 @@ export function BudgetGauge({ spent, budget, meals, from = 0 }: Props) {
             </Text>
           ) : null}
         </View>
-        <WavyProgress value={ratio} tone={tier} label="Budget de la semaine" />
+        <WavyProgress value={ratio} tone={tier} label={label === 'BUDGET SEMAINE' ? 'Budget de la semaine' : `Budget de ${label.replace('BUDGET ', '').toLowerCase()}`} />
       </Receipt>
       <Text
         accessibilityElementsHidden

@@ -8,6 +8,8 @@ import { useSettings } from '../features/settings/SettingsProvider';
 import { DEFAULT_ANSWERS, DEFAULT_PORTIONS, OnboardingAnswers, PORTIONS, PREFERENCES, Preference, stepPortions, toggleSlot } from '../features/settings/settings';
 import { SLOTS, SLOT_LABELS } from '../features/planning/week';
 import { BudgetPicker } from '../components/onboarding/BudgetPicker';
+import { ButtonGroup } from '../components/ui/ButtonGroup';
+import { PERIOD_LABELS, Period, convertBudget } from '../features/planning/period';
 import { StoreTile } from '../components/onboarding/StoreTile';
 import { Button } from '../components/ui/Button';
 import { Chip } from '../components/ui/Chip';
@@ -36,6 +38,10 @@ export default function OnboardingScreen() {
   const { show } = useSnackbar();
   const [answers, setAnswers] = useState<OnboardingAnswers>({ ...DEFAULT_ANSWERS, portions: DEFAULT_PORTIONS });
   const portions = answers.portions ?? DEFAULT_PORTIONS;
+  const period: Period = answers.period ?? 'week';
+  // Passer au mois garde le même rythme de dépense : 40 € par semaine deviennent 175 € par mois.
+  const setPeriod = (next: Period) =>
+    setAnswers((a) => ({ ...a, period: next, weeklyBudget: convertBudget(a.weeklyBudget, a.period ?? 'week', next) }));
 
   const handleSkip = async () => {
     await skip();
@@ -77,8 +83,9 @@ export default function OnboardingScreen() {
           </Text>
         </View>
 
-        <Section n={1} title="Ton budget par semaine" support="On te prévient quand tu t’en approches.">
-          <BudgetPicker value={answers.weeklyBudget} onChange={(weeklyBudget) => setAnswers((a) => ({ ...a, weeklyBudget }))} />
+        <Section n={1} title="Ton budget" support="Tu fais tes courses chaque semaine, ou une fois par mois ? On te prévient quand tu approches du budget.">
+          <ButtonGroup label="Période" options={(['week', 'month'] as const).map((p) => ({ value: p, label: PERIOD_LABELS[p] }))} value={period} onChange={setPeriod} />
+          <BudgetPicker value={answers.weeklyBudget} period={period} onChange={(weeklyBudget) => setAnswers((a) => ({ ...a, weeklyBudget }))} />
         </Section>
 
         <Section n={2} title="Pour combien de personnes ?" support="Chaque recette, ta liste et ton budget suivent ce nombre.">

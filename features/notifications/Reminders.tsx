@@ -13,7 +13,8 @@ export function Reminders() {
   const router = useRouter();
   const { settings } = useSettings();
   const { findRecipe } = useCatalog();
-  const { plan, weekStart, status } = usePlanning();
+  // Les rappels portent sur la semaine en cours, même quand Semaine affiche une semaine à venir.
+  const { currentPlan: plan, currentWeek: weekStart, status } = usePlanning();
   const sunday = !!settings?.notifications.sunday;
   const cooking = !!settings?.notifications.cooking;
 

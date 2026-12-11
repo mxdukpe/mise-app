@@ -3,6 +3,7 @@ import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from 'react-nati
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../../ThemeProvider';
 import { BUDGET, clampBudget, stepBudget } from '../../features/settings/settings';
+import { BUDGET_PRESETS, PER_PERIOD, Period } from '../../features/planning/period';
 import { Chip } from '../ui/Chip';
 import { IconButton } from '../ui/IconButton';
 import { useReduceMotion } from '../ui/motion';
@@ -28,8 +29,8 @@ function useBump(value: number, reduced: boolean) {
   return useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 }
 
-// Budget de la semaine : − et + par 5 €, montant tapé au clavier, ou montants proposés.
-export function BudgetPicker({ value, onChange }: { value: number; onChange: (budget: number) => void }) {
+// Budget de la période (semaine ou mois) : − et + par 5 €, montant tapé au clavier, ou montants proposés.
+export function BudgetPicker({ value, period, onChange }: { value: number; period: Period; onChange: (budget: number) => void }) {
   const { colors, type, fonts, shape, spacing } = useTheme();
   const reduced = useReduceMotion();
   const bump = useBump(value, reduced);
@@ -37,7 +38,7 @@ export function BudgetPicker({ value, onChange }: { value: number; onChange: (bu
   const setBudget = (budget: number) => {
     onChange(budget);
     setDraft(null);
-    AccessibilityInfo.announceForAccessibility(`${budget} euros par semaine`);
+    AccessibilityInfo.announceForAccessibility(`${budget} euros ${PER_PERIOD[period]}`);
   };
   // Montant tapé au clavier : gardé tel quel pendant la saisie, ramené entre le minimum et le maximum en sortant du champ.
   const [draft, setDraft] = useState<string | null>(null);
@@ -52,7 +53,7 @@ export function BudgetPicker({ value, onChange }: { value: number; onChange: (bu
     <View style={{ gap: spacing[4], paddingVertical: spacing[5], paddingHorizontal: spacing[4], borderRadius: shape.lgPlus, backgroundColor: colors.surfaceContainerLow }}>
       <View style={styles.between}>
         <IconButton icon="remove" label="Diminuer de 5 euros" variant="tonal" disabled={value <= BUDGET.min} onPress={() => setBudget(stepBudget(value, -1))} />
-        <View style={styles.center} accessible accessibilityLabel={`Budget : ${value} euros par semaine`}>
+        <View style={styles.center} accessible accessibilityLabel={`Budget : ${value} euros ${PER_PERIOD[period]}`}>
           <Animated.View style={[styles.figureRow, bump]}>
             <TextInput
               value={shown}
@@ -65,7 +66,7 @@ export function BudgetPicker({ value, onChange }: { value: number; onChange: (bu
               returnKeyType="done"
               selectTextOnFocus
               maxFontSizeMultiplier={1.4}
-              accessibilityLabel="Budget par semaine, en euros"
+              accessibilityLabel={`Budget ${PER_PERIOD[period]}, en euros`}
               accessibilityHint="Tape le montant de ton choix"
               // Largeur selon le nombre de chiffres : sans elle, le champ du navigateur prend sa largeur par défaut
               // (20 caractères) et pousse le bouton « + » hors de l'écran.
@@ -79,12 +80,12 @@ export function BudgetPicker({ value, onChange }: { value: number; onChange: (bu
             />
             <Text maxFontSizeMultiplier={1.4} style={[type.displaySmall, FIGURE, { fontFamily: fonts.display, color: colors.onSurface }]}> €</Text>
           </Animated.View>
-          <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>par semaine</Text>
+          <Text style={[type.bodyMedium, { color: colors.onSurfaceVariant }]}>{PER_PERIOD[period]}</Text>
         </View>
         <IconButton icon="add" label="Augmenter de 5 euros" variant="filled" disabled={value >= BUDGET.max} onPress={() => setBudget(stepBudget(value, 1))} />
       </View>
       <View style={[styles.chips, { gap: spacing[2] }]}>
-        {BUDGET.presets.map((b) => (
+        {BUDGET_PRESETS[period].map((b) => (
           <Chip key={b} label={`${b} €`} accessibilityLabel={`${b} euros`} selected={value === b} onPress={() => setBudget(b)} />
         ))}
       </View>

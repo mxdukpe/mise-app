@@ -32,7 +32,7 @@ export default function CoursesScreen() {
   // La snackbar s'affiche au-dessus de la barre de navigation, comme dans le prototype.
   useSnackbarAnchor(size.navBar);
   const router = useRouter();
-  const { status, reload, weekStart, shopping, checked, toggleCheck } = usePlanning();
+  const { status, reload, currentWeek, period, periodLabel, shopping, checked, toggleCheck } = usePlanning();
   const { settings, update } = useSettings();
   const { store } = useCatalog();
   const [editing, setEditing] = useState<IngredientId | null>(null);
@@ -42,7 +42,8 @@ export default function CoursesScreen() {
   const items = shopping.items;
   const done = items.filter((i) => checked[i.ingredientId]).length;
   const myStores = (settings?.stores ?? []) as StoreId[];
-  const overline = `Semaine du ${shortDate(fromWeekKey(weekStart))}`;
+  // La liste couvre la semaine en cours, ou tout le mois pour qui fait ses courses au mois.
+  const overline = period === 'month' ? `Liste du mois de ${periodLabel}` : `Semaine du ${shortDate(fromWeekKey(currentWeek))}`;
 
   // Fermer la feuille de partage n'est pas une erreur : rien à signaler.
   const share = () => Share.share({ message: shoppingText(shopping, STORES[store], euro) }).catch(() => {});
@@ -71,7 +72,7 @@ export default function CoursesScreen() {
       <EmptyState
         title="Ta liste est vide"
         text="Planifie quelques repas : la liste se remplit toute seule, rayon par rayon."
-        action={{ label: 'Planifier ma semaine', icon: 'calendar-month', onPress: () => router.navigate('/semaine') }}
+        action={{ label: period === 'month' ? 'Planifier mon mois' : 'Planifier ma semaine', icon: 'calendar-month', onPress: () => router.navigate('/semaine') }}
       />
     );
   } else {
