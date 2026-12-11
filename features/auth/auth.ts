@@ -19,6 +19,9 @@ export function checkCredentials({ email, password }: Credentials): CredentialEr
   return errors.email || errors.password ? errors : null;
 }
 
+// Message d'une inscription avec une adresse déjà prise : l'écran propose alors de passer à la connexion.
+export const ACCOUNT_EXISTS = 'Un compte existe déjà avec cette adresse.';
+
 // Traduit une erreur de Supabase Auth en message pour l'utilisatrice (code d'erreur, sinon nom de l'erreur).
 export function authMessage(error: { code?: string; name?: string; message?: string } | null | undefined): string {
   if (!error) return '';
@@ -30,7 +33,7 @@ export function authMessage(error: { code?: string; name?: string; message?: str
       return 'E-mail ou mot de passe incorrect.';
     case 'user_already_exists':
     case 'email_exists':
-      return 'Un compte existe déjà avec cette adresse. Connecte-toi.';
+      return ACCOUNT_EXISTS;
     case 'weak_password':
       return `Mot de passe trop faible : au moins ${PASSWORD_MIN} caractères.`;
     case 'email_address_invalid':
